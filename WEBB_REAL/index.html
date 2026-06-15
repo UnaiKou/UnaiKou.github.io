@@ -1,0 +1,4572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TUKO Lab — Plataforma colaborativa de diseño humanitario</title><link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@300;400;500&family=Open+Sans:wght@400;600;700&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>
+:root {
+  --sand: #f7e7d2;        /* Arena */
+  --bone: #fcf2e4;        /* Crema */
+  --earth: #312419;       /* Cacao */
+  --olive: #7a8662;       /* Verde oliva */
+  --olive-light: #a9c1d3; /* Azul polvo */
+  --terra: #de6930;       /* Terracota */
+  
+  --ochre: #de6930;       /* Terracota */
+  --warm-gray: #7a8662;   /* Verde oliva */
+  --dark-bg: #312419;     /* Cacao */
+  --card-bg: #fcf2e4;     /* Crema */
+}
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Open Sans', Arial, sans-serif;
+  background: var(--bone);
+  color: var(--earth);
+  overflow-x: hidden;
+}
+
+  /* ─── NAV ─── */
+nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.4rem 3rem 1rem;
+  background: var(--bone);
+  border-bottom: 1px solid rgba(222, 105, 48, 0.35);
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--earth);
+}
+
+.nav-logo-img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  display: block;
+}
+
+.nav-logo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.nav-logo-text strong {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 400;
+  color: var(--earth);
+}
+
+.nav-logo-text span {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--terra);
+  margin-top: 0.15rem;
+}
+
+.nav-links {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-links li {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-links a {
+  font-family: 'Archivo', Arial, sans-serif;
+  font-size: 0.78rem;
+  color: rgba(49, 36, 25, 0.72);
+  text-decoration: none;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  transition: color 0.2s;
+  display: inline-block;
+}
+
+.nav-links a:hover { 
+  color: var(--terra); 
+}
+
+  /* ─── HERO ─── */
+#hero {
+  min-height: 100vh;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(252, 242, 228, 0.96) 0%,
+      rgba(247, 231, 210, 0.88) 36%,
+      rgba(247, 231, 210, 0.52) 68%,
+      rgba(169, 193, 211, 0.24) 100%
+    ),
+    url("fondo_web.png");
+  background-size: cover;
+  background-position: center right;
+  background-repeat: no-repeat;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8rem 3rem 4rem;
+  position: relative;
+  overflow: hidden;
+}
+
+#hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 72% 42%, rgba(255, 236, 178, 0.26) 0%, transparent 65%),
+    radial-gradient(ellipse 45% 55% at 15% 75%, rgba(139, 58, 42, 0.12) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.hero-coord {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  color: rgba(49, 36, 25, 0.62);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 3rem;
+  animation: fadeUp 0.8s ease both;
+}
+
+.hero-title {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(4rem, 9vw, 8rem);
+  line-height: 0.9;
+  color: var(--earth);
+  max-width: 900px;
+  margin-bottom: 1.2rem;
+  font-weight: 400;
+  animation: fadeUp 0.9s 0.1s ease both;
+}
+
+.hero-title em {
+  color: var(--terra);
+  font-style: italic;
+}
+
+
+.hero-sub {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--terra);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 2.5rem;
+  animation: fadeUp 1s 0.2s ease both;
+}
+
+.hero-desc {
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-weight: 300;
+  font-size: 1.25rem;
+  line-height: 1.75;
+  color: rgba(49, 36, 25, 0.72);
+  max-width: 620px;
+  margin-bottom: 3rem;
+  animation: fadeUp 1s 0.3s ease both;
+}
+
+  .hero-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    animation: fadeUp 1s 0.4s ease both;
+  }
+
+.btn-primary {
+  background: var(--terra);
+  color: var(--bone);
+  border: 1px solid var(--terra);
+  padding: 0.9rem 2.2rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn-primary:hover {
+  background: var(--earth);
+  border-color: var(--earth);
+  transform: translateY(-2px);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--earth);
+  border: 1px solid rgba(222, 105, 48, 0.55);
+  padding: 0.9rem 2.2rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn-secondary:hover {
+  border-color: var(--terra);
+  background: rgba(222, 105, 48, 0.08);
+}
+
+.hero-scroll {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 3rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.6rem;
+  color: rgba(70, 45, 25, 0.45);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  animation: fadeUp 1.2s 0.6s ease both;
+}
+
+.hero-scroll::after {
+  content: '';
+  display: block;
+  width: 60px;
+  height: 1px;
+  background: rgba(70, 45, 25, 0.28);
+}
+
+  /* ─── SECTION HEADERS ─── */
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+.section-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--terra);
+  letter-spacing: 0.2em;
+}
+
+.section-title {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(2.4rem, 4.5vw, 3.8rem);
+  line-height: 1;
+  color: var(--terra);
+  font-weight: 400;
+}
+
+.section-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(222, 105, 48, 0.45);
+  opacity: 1;
+  margin-left: auto;
+}
+
+  /* ─── MAP SECTION ─── */
+#mapa {
+  padding: 6rem 3rem;
+  background: var(--bone);
+  position: relative;
+}
+
+  .map-intro {
+    font-size: 1rem;
+    color: #5a5445;
+    max-width: 560px;
+    line-height: 1.7;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+
+#leaflet-map {
+  width: 100%;
+  height: 520px;
+  border: 1px solid rgba(222, 105, 48, 0.45);
+  position: relative;
+  z-index: 1;
+}
+
+  .map-legend {
+    display: flex;
+    gap: 2rem;
+    margin-top: 1.5rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--warm-gray);
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .legend-dot.pilot { background: var(--terra); }
+  .legend-dot.camp { background: var(--olive); }
+
+  /* ─── KAKUMA PANEL ─── */
+
+#kakuma-panel {
+  display: none;
+  position: fixed;
+  top: 0; right: 0;
+  width: min(620px, 100vw);
+  height: 100vh;
+  background: var(--bone);
+  z-index: 2000;
+  overflow-y: auto;
+  border-left: 2px solid var(--terra);
+  box-shadow: -20px 0 60px rgba(49, 36, 25, 0.22);
+  transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+}
+
+  #kakuma-panel.open {
+    display: block;
+    transform: translateX(0);
+  }
+
+.panel-header {
+  background:
+    linear-gradient(rgba(26,25,20,0.72), rgba(26,25,20,0.88)),
+    url("Kakuma_Camp.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  padding: 5rem 2.5rem 2rem;
+  position: relative;
+}
+
+  .panel-close {
+    position: absolute;
+    top: 1.2rem; right: 1.5rem;
+    background: none;
+    border: 1px solid rgba(196,168,130,0.3);
+    color: var(--warm-gray);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    padding: 0.4rem 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .panel-close:hover { color: var(--ochre); border-color: var(--ochre); }
+
+  .panel-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--terra);
+    background: rgba(139,58,42,0.15);
+    border: 1px solid rgba(139,58,42,0.3);
+    padding: 0.25rem 0.7rem;
+    display: inline-block;
+    margin-bottom: 1rem;
+  }
+
+  .panel-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    color: var(--sand);
+    line-height: 1.1;
+    margin-bottom: 0.5rem;
+  }
+
+  .panel-location {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--ochre);
+    letter-spacing: 0.15em;
+  }
+
+  .panel-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: rgba(196,168,130,0.2);
+    border-top: 1px solid rgba(196,168,130,0.2);
+    margin-top: 1.5rem;
+  }
+
+  .stat-box {
+    background: rgba(26,25,20,0.6);
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    color: var(--ochre);
+    display: block;
+  }
+
+  .stat-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.55rem;
+    color: var(--warm-gray);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 0.2rem;
+    display: block;
+  }
+
+  /* Panel tabs */
+  .panel-tabs {
+    display: flex;
+    border-bottom: 1px solid rgba(44,42,30,0.12);
+    background: var(--card-bg);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 1rem 0.5rem;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--warm-gray);
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: -1px;
+  }
+
+  .tab-btn.active {
+    color: var(--olive);
+    border-bottom-color: var(--olive);
+  }
+
+  .tab-content { display: none; padding: 2rem 2.5rem; }
+  .tab-content.active { display: block; }
+
+  .panel-desc {
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: #5a5445;
+    font-weight: 300;
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    background: rgba(107,124,78,0.06);
+    border-left: 3px solid var(--olive);
+  }
+
+  /* Context cards */
+  .context-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .ctx-card {
+    background: white;
+    border: 1px solid rgba(44,42,30,0.08);
+    padding: 1.2rem;
+    transition: all 0.2s;
+    cursor: default;
+  }
+
+  .ctx-card:hover {
+    border-color: var(--olive);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+  }
+
+  .ctx-icon {
+    font-size: 1.5rem;
+    margin-bottom: 0.6rem;
+    display: block;
+  }
+
+  .ctx-icon-img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+  .ctx-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--olive);
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  .ctx-text {
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: #5a5445;
+    font-weight: 300;
+  }
+
+  /* Resources table */
+  .resource-card {
+    background: white;
+    border: 1px solid rgba(44,42,30,0.08);
+    margin-bottom: 0.8rem;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
+
+  .resource-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.2rem;
+    cursor: pointer;
+    gap: 1rem;
+  }
+
+  .resource-header:hover { background: rgba(107,124,78,0.04); }
+
+  .resource-name {
+    font-family: 'Source Serif 4', serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--earth);
+  }
+
+  .avail-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  .avail-alta { background: rgba(107,124,78,0.15); color: var(--olive); }
+  .avail-media { background: rgba(196,168,130,0.2); color: #8a7050; }
+  .avail-variable { background: rgba(139,58,42,0.1); color: var(--terra); }
+
+  .resource-body {
+    display: none;
+    padding: 0 1.2rem 1.2rem;
+    border-top: 1px solid rgba(44,42,30,0.06);
+  }
+
+  .resource-body.open { display: block; }
+
+  .resource-row {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    margin-top: 0.7rem;
+    align-items: start;
+  }
+
+  .resource-row label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--warm-gray);
+    padding-top: 0.05rem;
+  }
+
+  .resource-row span {
+    color: #5a5445;
+    font-weight: 300;
+    line-height: 1.5;
+  }
+
+  .resource-chevron {
+    transition: transform 0.25s;
+    color: var(--warm-gray);
+    font-size: 0.7rem;
+  }
+
+  .resource-chevron.open { transform: rotate(180deg); }
+
+  /* Solutions catalog */
+  .solution-card {
+    background: white;
+    border: 1px solid rgba(44,42,30,0.08);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    position: relative;
+    transition: all 0.25s;
+    cursor: pointer;
+  }
+
+  .solution-card:hover {
+    border-color: var(--olive);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+    transform: translateY(-2px);
+  }
+
+  .solution-card.pilot::before {
+    content: 'CASO PILOTO';
+    position: absolute;
+    top: 1rem; right: 1rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.52rem;
+    letter-spacing: 0.15em;
+    color: var(--terra);
+    background: rgba(139,58,42,0.1);
+    padding: 0.2rem 0.5rem;
+  }
+
+  .sol-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--ochre);
+    letter-spacing: 0.15em;
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  .sol-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.2rem;
+    color: var(--earth);
+    margin-bottom: 0.8rem;
+    line-height: 1.2;
+  }
+
+  .sol-desc {
+    font-size: 0.82rem;
+    color: #5a5445;
+    line-height: 1.65;
+    font-weight: 300;
+  }
+
+  .sol-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: var(--olive);
+    text-transform: uppercase;
+  }
+
+  /* ─── PRODUCT SECTION ─── */
+#producto {
+  padding: 7rem 3rem;
+  background: var(--bone);
+}
+
+  .product-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: start;
+    margin-top: 3rem;
+  }
+
+.product-sketch {
+  background: white;
+  border: 1px solid rgba(107,124,78,0.2);
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+
+.img-render {
+  width: 100%;
+  max-width: 620px;
+  height: auto;
+  display: block;
+  margin: 1.5rem auto 0;
+  object-fit: contain;
+}
+
+  .sketch-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: var(--warm-gray);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    display: block;
+  }
+
+  .product-info h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    color: var(--earth);
+    margin-bottom: 1.5rem;
+    line-height: 1.15;
+  }
+
+  .product-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: var(--olive);
+    border: 1px solid var(--olive);
+    padding: 0.2rem 0.6rem;
+    margin-right: 0.5rem;
+    margin-bottom: 0.5rem;
+    display: inline-block;
+  }
+
+  .product-tags { margin-bottom: 1.5rem; }
+
+  .product-desc {
+    font-size: 0.95rem;
+    line-height: 1.75;
+    color: #5a5445;
+    font-weight: 300;
+    margin-bottom: 2rem;
+  }
+
+  .info-block {
+    background: rgba(107,124,78,0.06);
+    border-left: 3px solid var(--olive);
+    padding: 1rem 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  .info-block-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--olive);
+    margin-bottom: 0.4rem;
+    display: block;
+  }
+
+  .info-block p {
+    font-size: 0.85rem;
+    color: #5a5445;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  /* Modos de uso */
+  .modos-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+
+  .modo-card {
+    background: white;
+    border: 1px solid rgba(44,42,30,0.08);
+    padding: 1.2rem;
+  }
+
+  .modo-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.5rem;
+    color: var(--ochre);
+    opacity: 0.5;
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 300;
+  }
+
+  .modo-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+    color: var(--earth);
+  }
+
+  .modo-desc {
+    font-size: 0.78rem;
+    color: #7a7060;
+    line-height: 1.5;
+    font-weight: 300;
+  }
+
+  /* Materials table */
+  .materials-section {
+    margin-top: 3rem;
+  }
+
+  .materials-section h4 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--earth);
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(44,42,30,0.1);
+  }
+
+  .mat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  .mat-table th {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--warm-gray);
+    padding: 0.6rem 0.8rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(44,42,30,0.1);
+    background: rgba(44,42,30,0.03);
+  }
+
+  .mat-table td {
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid rgba(44,42,30,0.05);
+    color: #5a5445;
+    font-weight: 300;
+    vertical-align: top;
+  }
+
+  .mat-table tr:hover td { background: rgba(107,124,78,0.04); }
+
+  /* Manual */
+  #manual { 
+    padding: 5rem 3rem; 
+    background: var(--dark-bg); 
+  }
+
+  #manual .section-title { color: var(--sand); }
+  #manual .section-num { color: var(--ochre); }
+
+  .manual-intro {
+    font-size: 0.9rem;
+    color: rgba(245,240,232,0.6);
+    max-width: 500px;
+    line-height: 1.7;
+    font-weight: 300;
+    margin-bottom: 3rem;
+  }
+
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background: rgba(196,168,130,0.15);
+  }
+
+  .step-card {
+    background: var(--dark-bg);
+    padding: 1.5rem 1.2rem;
+    transition: background 0.2s;
+  }
+
+  .step-card:hover { background: rgba(107,124,78,0.08); }
+
+  .step-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--ochre);
+    opacity: 0.6;
+    letter-spacing: 0.15em;
+    display: block;
+    margin-bottom: 0.8rem;
+  }
+
+  .step-svg {
+    width: 100%;
+    height: 80px;
+    margin-bottom: 0.8rem;
+    display: block;
+  }
+
+  .step-text {
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: rgba(245,240,232,0.65);
+    font-weight: 300;
+  }
+
+  /* Comments */
+#comentarios {
+  padding: 5rem 3rem;
+  background: var(--bone);
+}
+
+  .comments-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2.5rem;
+  }
+
+  .comment-card {
+    background: white;
+    border: 1px solid rgba(44,42,30,0.08);
+    padding: 1.5rem;
+  }
+
+  .comment-text {
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: #5a5445;
+    font-style: italic;
+    font-weight: 300;
+    margin-bottom: 1rem;
+  }
+
+  .comment-author {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    color: var(--olive);
+    text-transform: uppercase;
+  }
+
+  .comment-form {
+    background: white;
+    border: 1px solid rgba(107,124,78,0.2);
+    padding: 2rem;
+    margin-top: 2rem;
+    max-width: 600px;
+  }
+
+  .comment-form h4 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--earth);
+    margin-bottom: 1.5rem;
+  }
+
+  .form-field {
+    margin-bottom: 1rem;
+  }
+
+  .form-field label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--warm-gray);
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .form-field input,
+  .form-field textarea {
+    width: 100%;
+    border: 1px solid rgba(44,42,30,0.15);
+    background: var(--sand);
+    padding: 0.7rem 0.9rem;
+    font-family: 'Source Serif 4', serif;
+    font-size: 0.85rem;
+    color: var(--earth);
+    outline: none;
+    transition: border-color 0.2s;
+    resize: none;
+  }
+
+  .form-field input:focus,
+  .form-field textarea:focus { border-color: var(--olive); }
+
+  /* ─── COLABORATIVA ─── */
+#colaborativa {
+  padding: 7rem 3rem;
+  background: var(--bone);
+  position: relative;
+  overflow: hidden;
+}
+
+  #colaborativa::before {
+    content: 'OPEN';
+    position: absolute;
+    right: -2rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'DM Serif Display', serif;
+    font-size: 18vw;
+    color: rgba(107,124,78,0.04);
+    pointer-events: none;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .collab-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .collab-text h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.8rem;
+    line-height: 1.1;
+    color: var(--earth);
+    margin-bottom: 1.5rem;
+  }
+
+  .collab-text p {
+    font-size: 0.95rem;
+    line-height: 1.75;
+    color: #5a5445;
+    font-weight: 300;
+    margin-bottom: 1.5rem;
+  }
+
+  .collab-steps {
+    counter-reset: step;
+    list-style: none;
+  }
+
+  .collab-step {
+    counter-increment: step;
+    display: flex;
+    align-items: flex-start;
+    gap: 1.2rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(44,42,30,0.07);
+  }
+
+  .collab-step::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--ochre);
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+    padding-top: 0.1rem;
+  }
+
+  .collab-step span {
+    font-size: 0.88rem;
+    color: #5a5445;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  /* ─── FOOTER / CIERRE ─── */
+  #cierre {
+    padding: 8rem 3rem;
+    background: var(--dark-bg);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #cierre::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(107,124,78,0.1) 0%, transparent 60%);
+  }
+
+  .cierre-quote {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.8rem, 4vw, 3.2rem);
+    line-height: 1.25;
+    color: var(--sand);
+    max-width: 700px;
+    margin: 0 auto 1.5rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .cierre-quote em {
+    color: var(--ochre);
+    font-style: italic;
+  }
+
+  .cierre-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: rgba(196,168,130,0.4);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 3rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .cierre-actions {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 1;
+  }
+
+.footer {
+  background: #312419;
+  border-top: 1px solid rgba(247, 231, 210, 0.18);
+  padding: 1.4rem 3rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.footer span {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.7rem;
+  color: rgba(252, 242, 228, 0.72);
+  letter-spacing: 0.03em;
+}
+
+  /* ─── OVERLAY ─── */
+  #overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,25,20,0.6);
+    z-index: 1999;
+    backdrop-filter: blur(2px);
+  }
+
+  #overlay.open { display: block; }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── LEAFLET CUSTOM MARKERS ─── */
+  .custom-marker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+/* ─── IMÁGENES EN RECURSOS ─── */
+
+.resource-content {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 1rem;
+  align-items: start;
+  padding-top: 1rem;
+}
+
+.resource-img {
+  width: 140px;
+  height: 110px;
+  object-fit: cover;
+  border: 1px solid rgba(222, 105, 48, 0.28);
+  background: var(--bone);
+}
+
+.resource-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+/* ─── AJUSTE DE TARJETAS A PALETA NUEVA ─── */
+
+.ctx-card,
+.resource-card,
+.solution-card,
+.product-sketch,
+.modo-card,
+.comment-card,
+.comment-form {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.28);
+  box-shadow: none;
+}
+
+.info-block {
+  background: rgba(122, 134, 98, 0.08);
+  border-left: 3px solid var(--olive);
+}
+
+.product-tag {
+  color: var(--olive);
+  border-color: var(--olive);
+}
+
+.ctx-name,
+.info-block-title,
+.sol-link,
+.comment-author {
+  color: var(--olive);
+}
+
+.sol-num,
+.modo-num,
+.step-num {
+  color: var(--terra);
+}
+
+/* ─── AJUSTE PANEL KAKUMA A PALETA NUEVA ─── */
+
+.panel-tabs {
+  background: var(--bone);
+  border-bottom: 1px solid rgba(222, 105, 48, 0.25);
+}
+
+.tab-btn.active {
+  color: var(--terra);
+  border-bottom-color: var(--terra);
+}
+
+.panel-desc {
+  background: rgba(122, 134, 98, 0.08);
+  border-left: 3px solid var(--olive);
+}
+
+/* ─── BOTÓN SECUNDARIO EN CIERRE ─── */
+
+#cierre .btn-secondary {
+  color: var(--sand);
+  border-color: rgba(222, 105, 48, 0.65);
+}
+
+#cierre .btn-secondary:hover {
+  color: var(--bone);
+  background: rgba(222, 105, 48, 0.12);
+  border-color: var(--terra);
+}
+
+.ctx-text,
+.sol-desc,
+.product-desc,
+.info-block p,
+.modo-desc,
+.comment-text,
+.map-intro,
+.collab-text p,
+.manual-intro,
+.resource-row span,
+.mat-table td {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  font-weight: 400;
+}
+
+.ctx-name,
+.info-block-title,
+.sol-link,
+.comment-author,
+.product-tag,
+.sketch-label,
+.materials-section h4,
+.form-field label,
+.section-num {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sol-title,
+.product-info h3,
+.modo-title,
+.resource-name {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-weight: 400;
+  color: var(--earth);
+}
+
+/* ─── RESPONSIVE ─── */
+
+@media (max-width: 900px) {
+  nav { padding: 1rem 1.5rem; }
+  .nav-links { display: none; }
+  #hero { padding: 7rem 1.5rem 3rem; }
+  #mapa, #producto, #manual, #comentarios, #colaborativa, #cierre { padding: 4rem 1.5rem; }
+  .product-layout { grid-template-columns: 1fr; gap: 2rem; }
+  .collab-layout { grid-template-columns: 1fr; gap: 3rem; }
+  .steps-grid { grid-template-columns: repeat(2, 1fr); }
+  .context-grid { grid-template-columns: 1fr; }
+  #kakuma-panel { width: 100vw; }
+  .modos-grid { grid-template-columns: 1fr; }
+
+  .resource-content {
+    grid-template-columns: 120px 1fr;
+  }
+
+  .resource-img {
+    width: 120px;
+    height: 90px;
+  }
+}
+
+  /* Scrollbar */
+  #kakuma-panel::-webkit-scrollbar { width: 4px; }
+  #kakuma-panel::-webkit-scrollbar-track { background: transparent; }
+  #kakuma-panel::-webkit-scrollbar-thumb { background: var(--ochre); opacity: 0.3; }
+
+  /* Leaflet dark overrides */
+.leaflet-container { 
+  background: var(--bone) !important; 
+}
+
+/* ─── PANTALLA DE ENTRADA / ELECCIÓN ─── */
+
+.choice-hero {
+  min-height: 100vh;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(252, 242, 228, 0.96) 0%,
+      rgba(247, 231, 210, 0.88) 45%,
+      rgba(247, 231, 210, 0.62) 100%
+    ),
+    url("fondo_web.png");
+  background-size: cover;
+  background-position: center right;
+  background-repeat: no-repeat;
+  padding: 8rem 3rem 4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+}
+
+.hero-main {
+  display: grid;
+  grid-template-columns: minmax(360px, 0.8fr) minmax(560px, 1.2fr);
+  gap: 4rem;
+  align-items: center;
+  width: 100%;
+}
+
+.hero-left {
+  max-width: 680px;
+}
+@media (max-width: 1000px) {
+  .hero-main {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+
+  .choice-grid {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(260px, 1fr));
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 900px;
+  margin-top: 0;
+}
+
+.choice-card {
+  width: 100%;
+}
+
+.choice-card {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.35);
+  padding: 2rem;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.choice-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--terra);
+  box-shadow: 0 12px 40px rgba(49, 36, 25, 0.12);
+}
+
+.choice-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--terra);
+  letter-spacing: 0.18em;
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.choice-card h2 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 2rem;
+  font-weight: 400;
+  color: var(--earth);
+  margin-bottom: 1rem;
+}
+
+.choice-card p {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: rgba(49, 36, 25, 0.72);
+  margin-bottom: 1.5rem;
+}
+
+@media (max-width: 800px) {
+  .choice-grid {
+    width: 100%;
+  }
+}
+/* ─── SOLUCIONES DEL CAMPO ─── */
+
+.camp-solutions-section {
+  min-height: 100vh;
+  padding: 7rem 3rem;
+  background: var(--bone);
+}
+
+.camp-selected-card {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.32);
+  padding: 1.5rem 2rem;
+  margin-bottom: 2.5rem;
+  max-width: 520px;
+}
+
+.camp-label {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--terra);
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.camp-selected-card h3 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 2rem;
+  font-weight: 400;
+  color: var(--earth);
+  margin-bottom: 0.3rem;
+}
+
+.camp-selected-card p {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.85rem;
+  color: rgba(49, 36, 25, 0.65);
+}
+
+.solutions-results-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(240px, 1fr));
+  gap: 1.5rem;
+}
+
+.solution-result-card {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.3);
+  padding: 1.6rem;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 340px;
+}
+
+.solution-result-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--terra);
+  box-shadow: 0 10px 32px rgba(49, 36, 25, 0.1);
+}
+
+.solution-result-card.disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+
+.solution-result-card.disabled:hover {
+  transform: none;
+  border-color: rgba(222, 105, 48, 0.3);
+  box-shadow: none;
+}
+
+.solution-result-card h3 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.45rem;
+  line-height: 1.15;
+  font-weight: 400;
+  color: var(--earth);
+  margin: 0.8rem 0 1rem;
+}
+
+.solution-result-card p {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: rgba(49, 36, 25, 0.72);
+  margin-bottom: 1.2rem;
+}
+
+.solution-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.4rem;
+}
+
+.solution-meta span {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--olive);
+  border: 1px solid rgba(122, 134, 98, 0.45);
+  padding: 0.22rem 0.5rem;
+}
+
+@media (max-width: 1000px) {
+  .solutions-results-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ─── PROCESO PARA PROPONER SOLUCIÓN ─── */
+
+.design-process-section {
+  min-height: 100vh;
+  padding: 7rem 3rem;
+  background: var(--bone);
+}
+
+.process-hero-card {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.32);
+  padding: 2rem;
+  margin-bottom: 2.5rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2rem;
+  align-items: center;
+}
+
+.process-label {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--terra);
+  display: block;
+  margin-bottom: 0.7rem;
+}
+
+.process-hero-card h3 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 2.4rem;
+  line-height: 1.05;
+  font-weight: 400;
+  color: var(--earth);
+  margin-bottom: 1rem;
+}
+
+.process-hero-card p {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: rgba(49, 36, 25, 0.72);
+  max-width: 720px;
+}
+
+.process-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
+  gap: 1.2rem;
+}
+
+.process-card {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.25);
+  padding: 1.5rem;
+  min-height: 230px;
+  transition: all 0.25s ease;
+}
+
+.process-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--terra);
+  box-shadow: 0 10px 30px rgba(49, 36, 25, 0.08);
+}
+
+.process-card.active {
+  border-color: var(--terra);
+  background: rgba(222, 105, 48, 0.08);
+}
+
+.process-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1.7rem;
+  color: var(--terra);
+  opacity: 0.55;
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.process-card h4 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 400;
+  color: var(--earth);
+  margin-bottom: 0.8rem;
+}
+
+.process-card p {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: rgba(49, 36, 25, 0.72);
+}
+
+.proposal-actions {
+  margin-top: 2.5rem;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1000px) {
+  .process-hero-card {
+    grid-template-columns: 1fr;
+  }
+
+  .process-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* ─── CONTEXTO PARA DISEÑAR ─── */
+
+.design-context-section {
+  min-height: 100vh;
+  padding: 7rem 3rem;
+  background: var(--bone);
+  position: relative;
+  overflow: hidden;
+}
+
+.design-context-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.design-context-section.kakuma-bg::before {
+  background:
+    linear-gradient(
+      rgba(252, 242, 228, 0.68),
+      rgba(252, 242, 228, 0.78)
+    ),
+    url("Kakuma_Camp.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 1;
+}
+
+.design-context-section > * {
+  position: relative;
+  z-index: 1;
+}
+
+.design-context-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+
+.design-context-card {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.28);
+  padding: 1.4rem;
+  min-height: 210px;
+}
+
+.design-context-card p {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: rgba(49, 36, 25, 0.72);
+  margin-top: 0.7rem;
+}
+
+.design-needs-block {
+  background: rgba(122, 134, 98, 0.08);
+  border-left: 3px solid var(--olive);
+  padding: 1.5rem;
+  margin-top: 2rem;
+}
+
+.needs-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.need-card {
+  background: var(--sand);
+  border: 1px solid rgba(122, 134, 98, 0.45);
+  color: var(--earth);
+  padding: 0.8rem 1rem;
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.need-card:hover,
+.need-card.selected {
+  background: var(--olive);
+  border-color: var(--olive);
+  color: var(--bone);
+}
+
+@media (max-width: 1000px) {
+  .design-context-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* ─── FORMULARIO DE PROPUESTA ─── */
+
+.proposal-form-section {
+  min-height: 100vh;
+  padding: 7rem 3rem;
+  background: var(--bone);
+}
+
+.proposal-layout {
+  display: grid;
+  grid-template-columns: minmax(360px, 1.2fr) minmax(320px, 0.8fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.proposal-form-card,
+.proposal-preview-card {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.3);
+  padding: 2rem;
+}
+
+.proposal-field {
+  margin-top: 1.3rem;
+}
+
+.proposal-field label {
+  display: block;
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--olive);
+  margin-bottom: 0.45rem;
+}
+
+.proposal-field input,
+.proposal-field textarea {
+  width: 100%;
+  border: 1px solid rgba(49, 36, 25, 0.16);
+  background: var(--bone);
+  padding: 0.85rem 1rem;
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.9rem;
+  color: var(--earth);
+  outline: none;
+  resize: vertical;
+}
+
+.proposal-field input:focus,
+.proposal-field textarea:focus {
+  border-color: var(--terra);
+}
+
+.manual-type-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.manual-type-card {
+  background: var(--bone);
+  border: 1px solid rgba(122, 134, 98, 0.45);
+  color: var(--earth);
+  padding: 0.75rem 0.9rem;
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.manual-type-card:hover,
+.manual-type-card.selected {
+  background: var(--olive);
+  border-color: var(--olive);
+  color: var(--bone);
+}
+
+.proposal-preview-card {
+  position: sticky;
+  top: 6rem;
+}
+
+.proposal-preview-card h3 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 400;
+  color: var(--earth);
+  margin: 1rem 0 1.5rem;
+}
+
+.preview-block {
+  border-top: 1px solid rgba(49, 36, 25, 0.12);
+  padding-top: 1rem;
+  margin-top: 1rem;
+}
+
+.preview-block span {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--terra);
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.preview-block p {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: rgba(49, 36, 25, 0.72);
+}
+
+.preview-status {
+  margin-top: 1.5rem;
+  padding: 0.8rem;
+  background: rgba(122, 134, 98, 0.1);
+  border-left: 3px solid var(--olive);
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--olive);
+}
+
+@media (max-width: 1000px) {
+  .proposal-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .proposal-preview-card {
+    position: static;
+  }
+}
+
+/* ─── PROPUESTA GENERADA ─── */
+
+.generated-proposal-section {
+  min-height: 100vh;
+  padding: 7rem 3rem;
+  background: var(--bone);
+}
+
+.generated-layout {
+  display: grid;
+  grid-template-columns: minmax(420px, 1.2fr) minmax(300px, 0.8fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.generated-main-card,
+.generated-side-card {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.3);
+  padding: 2rem;
+}
+
+.generated-main-card h3 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 2.5rem;
+  line-height: 1.05;
+  font-weight: 400;
+  color: var(--earth);
+  margin: 1rem 0 1.8rem;
+}
+
+.generated-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: rgba(49, 36, 25, 0.12);
+  margin-bottom: 1.5rem;
+}
+
+.generated-info-grid div {
+  background: var(--bone);
+  padding: 1rem;
+}
+
+.generated-info-grid span,
+.generated-block span {
+  display: block;
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--terra);
+  margin-bottom: 0.4rem;
+}
+
+.generated-info-grid p,
+.generated-block p {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: rgba(49, 36, 25, 0.72);
+}
+
+.generated-block {
+  border-top: 1px solid rgba(49, 36, 25, 0.12);
+  padding-top: 1rem;
+  margin-top: 1rem;
+}
+
+.generated-status-list {
+  list-style: none;
+  margin-top: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.generated-status-list li {
+  position: relative;
+  padding: 0.85rem 0 0.85rem 1.8rem;
+  border-bottom: 1px solid rgba(49, 36, 25, 0.1);
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.86rem;
+  color: rgba(49, 36, 25, 0.72);
+}
+
+.generated-status-list li::before {
+  content: '○';
+  position: absolute;
+  left: 0;
+  color: var(--olive);
+  font-weight: 700;
+}
+
+.generated-status-list li.done::before {
+  content: '✓';
+  color: var(--terra);
+}
+
+.generated-status-list li.done {
+  color: var(--earth);
+  font-weight: 700;
+}
+
+@media (max-width: 1000px) {
+  .generated-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .generated-info-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ─── TARJETA PREVIA DEL CAMPO EN MAPA ─── */
+
+.map-wrapper {
+  position: relative;
+}
+
+.camp-preview-card {
+  position: absolute;
+  top: 1.5rem;
+  left: 1.5rem;
+  width: min(380px, calc(100% - 3rem));
+  background: var(--bone);
+  border: 1px solid rgba(222, 105, 48, 0.45);
+  box-shadow: 0 18px 50px rgba(49, 36, 25, 0.18);
+  padding: 0;
+  z-index: 500;
+  display: none;
+  overflow: hidden;
+}
+.camp-preview-card.open {
+  display: block;
+  animation: fadeUp 0.3s ease both;
+}
+.camp-preview-image {
+  height: 145px;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(49, 36, 25, 0.08) 0%,
+      rgba(49, 36, 25, 0.55) 100%
+    ),
+    var(--sand);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.camp-preview-image.has-image {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(49, 36, 25, 0.08) 0%,
+      rgba(49, 36, 25, 0.55) 100%
+    ),
+    url("Kakuma_Camp.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.camp-preview-content {
+  padding: 1.5rem;
+}
+
+.camp-preview-close {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.9rem;
+  background: rgba(49, 36, 25, 0.55);
+  border: 1px solid rgba(252, 242, 228, 0.45);
+  color: var(--bone);
+  width: 28px;
+  height: 28px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  line-height: 1;
+  z-index: 2;
+}
+
+.camp-preview-label {
+  display: block;
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--terra);
+  margin-bottom: 0.7rem;
+}
+
+.camp-preview-card h3 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 2rem;
+  line-height: 1.05;
+  font-weight: 400;
+  color: var(--earth);
+  margin-bottom: 0.3rem;
+}
+
+.camp-preview-card > p {
+  font-family: 'Open Sans', Arial, sans-serif;
+}
+
+#preview-camp-location {
+  font-size: 0.82rem;
+  color: rgba(49, 36, 25, 0.65);
+  margin-bottom: 1.2rem;
+}
+
+.camp-preview-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: rgba(49, 36, 25, 0.12);
+  margin-bottom: 1.2rem;
+}
+
+.camp-preview-stats div {
+  background: var(--sand);
+  padding: 0.9rem;
+}
+
+.camp-preview-stats span {
+  display: block;
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.25rem;
+  color: var(--earth);
+  line-height: 1.1;
+}
+
+.camp-preview-stats small {
+  display: block;
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.62rem;
+  line-height: 1.35;
+  color: rgba(49, 36, 25, 0.55);
+  margin-top: 0.25rem;
+}
+
+.camp-preview-desc {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: rgba(49, 36, 25, 0.72);
+  margin-bottom: 1rem;
+}
+
+.camp-preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.3rem;
+}
+
+.camp-preview-tags span {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--olive);
+  border: 1px solid rgba(122, 134, 98, 0.45);
+  padding: 0.22rem 0.5rem;
+}
+
+.camp-preview-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1.4rem;
+}
+
+.camp-preview-actions .btn-primary,
+.camp-preview-actions .btn-secondary {
+  width: 100%;
+  text-align: center;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+@media (max-width: 700px) {
+  .camp-preview-card {
+    top: auto;
+    bottom: 1rem;
+    left: 1rem;
+    width: calc(100% - 2rem);
+  }
+}
+
+/* ─── INFORMACIÓN GENERAL DEL CAMPO ─── */
+
+.field-intro-card {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.3);
+  padding: 1.6rem;
+  max-width: 820px;
+  margin-bottom: 2rem;
+}
+
+.field-intro-card p {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.75;
+  color: rgba(49, 36, 25, 0.72);
+}
+
+.field-data-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(140px, 1fr));
+  gap: 1px;
+  background: rgba(49, 36, 25, 0.12);
+  margin-bottom: 3rem;
+}
+
+.field-data-card {
+  background: var(--sand);
+  padding: 1.2rem;
+}
+
+.field-data-card span {
+  display: block;
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--terra);
+  margin-bottom: 0.4rem;
+}
+
+.field-data-card strong {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 400;
+  color: var(--earth);
+}
+
+.subsection-header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 3rem 0 1.2rem;
+}
+
+.subsection-header span {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--terra);
+  letter-spacing: 0.14em;
+}
+
+.subsection-header h3 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 2rem;
+  font-weight: 400;
+  color: var(--earth);
+}
+
+.design-context-grid.expanded {
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
+}
+
+.field-resources-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(190px, 1fr));
+  gap: 1rem;
+}
+
+.field-resource-card {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.28);
+  padding: 0;
+  min-height: 270px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.field-resource-img {
+  width: 100%;
+  height: 135px;
+  object-fit: cover;
+  display: block;
+  border-bottom: 1px solid rgba(222, 105, 48, 0.22);
+  background: var(--bone);
+}
+
+.field-resource-content {
+  padding: 1.2rem;
+}
+.resource-name-mini {
+  display: block;
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.25rem;
+  line-height: 1.1;
+  color: var(--earth);
+  margin-bottom: 0.9rem;
+}
+
+.field-resource-card p {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: rgba(49, 36, 25, 0.72);
+  margin-bottom: 0.45rem;
+}
+
+@media (max-width: 1100px) {
+  .field-data-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .design-context-grid.expanded,
+  .field-resources-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.design-context-icon {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 0.8rem;
+}
+
+.camp-meta-with-map {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.camp-meta-with-map p {
+  margin: 0;
+  flex: 1;
+  min-width: 220px;
+}
+
+.mini-kenya-map {
+  width: 100px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  border: 1px solid rgba(49, 36, 25, 0.12);
+  background: rgba(252, 242, 228, 0.75);
+  padding: 0.25rem;
+}
+.footer a {
+  color: rgba(252, 242, 228, 0.9);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(222, 105, 48, 0.65);
+  transition: all 0.2s ease;
+}
+
+.footer a:hover {
+  color: var(--terra);
+  border-bottom-color: var(--terra);
+}
+
+.manual-download-btn {
+  margin-bottom: 2rem;
+}
+
+.materials-image-block {
+  width: 100%;
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.28);
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  text-align: left;
+}
+
+.materials-image {
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.materials-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(420px, 1.2fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.materials-image-block {
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.28);
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.materials-image {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.materials-table-block {
+  overflow-x: auto;
+}
+
+@media (max-width: 900px) {
+  .materials-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .materials-image {
+    max-width: 520px;
+  }
+}
+
+/* ─── SOLUCIONES MODO INSTAGRAM ─── */
+
+.instagram-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(260px, 1fr));
+  gap: 1.6rem;
+  align-items: stretch;
+}
+
+.instagram-card {
+  padding: 0;
+  min-height: auto;
+  overflow: hidden;
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.32);
+  display: flex;
+  flex-direction: column;
+}
+
+.instagram-image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--bone);
+  border-bottom: 1px solid rgba(222, 105, 48, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.instagram-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 1rem;
+  display: block;
+}
+
+.instagram-content {
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.instagram-content h3 {
+  margin-top: 0.7rem;
+}
+
+.instagram-content p {
+  flex: 1;
+}
+
+.instagram-content .btn-primary,
+.instagram-content .btn-secondary {
+  width: 100%;
+  text-align: center;
+  margin-top: auto;
+}
+
+@media (max-width: 1000px) {
+  .instagram-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .instagram-image {
+    aspect-ratio: 4 / 3;
+  }
+}
+.hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  animation: fadeUp 0.9s 0.1s ease both;
+}
+
+.hero-logo-img {
+  width: clamp(90px, 12vw, 150px);
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+/* ─── SOLICITUD POR GMAIL / PROPUESTA PREPARADA ─── */
+
+.gmail-request-card {
+  margin-top: 2rem;
+  background: var(--sand);
+  border: 1px solid rgba(222, 105, 48, 0.3);
+  padding: 2rem;
+  max-width: 760px;
+}
+
+.gmail-request-card h3 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 400;
+  color: var(--earth);
+  margin-bottom: 1rem;
+}
+
+.gmail-request-card p {
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: rgba(49, 36, 25, 0.72);
+  margin-bottom: 1.4rem;
+}
+
+.gmail-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: center;
+}
+
+.gmail-form input {
+  width: 100%;
+  border: 1px solid rgba(49, 36, 25, 0.16);
+  background: var(--bone);
+  padding: 0.9rem 1rem;
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.9rem;
+  color: var(--earth);
+  outline: none;
+}
+
+.gmail-form input:focus {
+  border-color: var(--terra);
+}
+
+.gmail-confirmation {
+  display: none;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  background: rgba(122, 134, 98, 0.1);
+  border-left: 3px solid var(--olive);
+  font-family: 'Open Sans', Arial, sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--earth);
+}
+
+.gmail-confirmation.open {
+  display: block;
+}
+
+@media (max-width: 700px) {
+  .gmail-form {
+    grid-template-columns: 1fr;
+  }
+
+  .gmail-form .btn-primary {
+    width: 100%;
+  }
+}
+
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+<div class="nav-logo" onclick="showPage('entrada')" style="cursor:pointer;">
+  <img src="tuko_logo.png" alt="TUKO Lab logo" class="nav-logo-img">
+  <div class="nav-logo-text">
+    <strong>TUKO Lab</strong>
+    <span>Design together for local contexts</span>
+  </div>
+</div>
+<ul class="nav-links">
+  <li>
+    <a href="#" onclick="showPage('entrada'); return false;">
+      Inicio
+    </a>
+  </li>
+
+  <li>
+    <a href="#" onclick="openMapForSearching(); return false;">
+      Buscar solución
+    </a>
+  </li>
+
+  <li>
+    <a href="#" onclick="showCampSolutions(camps.find(c => c.name === 'Kakuma')); return false;">
+      Soluciones
+    </a>
+  </li>
+
+  <li>
+    <a href="#" onclick="showPage('proponer-solucion'); return false;">
+      Proponer
+    </a>
+  </li>
+</ul>
+</nav>
+
+<!-- HERO -->
+<!-- ENTRADA / SELECCIÓN DE USO -->
+<section id="entrada" class="page">
+  <div class="choice-hero">
+    <div class="hero-coord">Unai Diaz Balzategi</div>
+
+    <div class="hero-main">
+
+      <div class="hero-left">
+        <div class="hero-brand">
+          <img src="tuko_logo.png" alt="TUKO Lab logo" class="hero-logo-img">
+
+          <div>
+            <h1 class="hero-title">TUKO <em>Lab</em></h1>
+
+            <div class="hero-sub">
+              Design together for local contexts
+            </div>
+          </div>
+        </div>
+
+        <p class="hero-desc">
+          TUKO Lab es una plataforma colaborativa para conectar necesidades reales de campos de refugiados,
+          recursos locales y soluciones abiertas de diseño. Elige cómo quieres utilizar la plataforma.
+        </p>
+      </div>
+
+      <div class="choice-grid">
+
+        <div class="choice-card" onclick="openMapForSearching()">
+          <span class="choice-num">01</span>
+          <h2>Buscar una solución</h2>
+          <p>
+            Explora campos de refugiados y consulta soluciones ya propuestas según el contexto,
+            los recursos disponibles y las necesidades detectadas.
+          </p>
+          <button class="btn-primary">Buscar soluciones</button>
+        </div>
+
+        <div class="choice-card" onclick="showPage('proponer-solucion')">
+          <span class="choice-num">02</span>
+          <h2>Proponer una solución</h2>
+          <p>
+            Diseña una propuesta adaptada a un campo concreto a partir de sus materiales,
+            limitaciones, usuarios y problemas reales.
+          </p>
+          <button class="btn-secondary">Diseñar solución</button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</section>
+<!-- BUSCAR SOLUCIÓN -->
+<section id="buscar-solucion" class="page" style="display:none;">
+
+  <!-- MAPA -->
+  <section id="mapa">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2 class="section-title">Buscar una solución</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <p class="map-intro">
+      Selecciona un campo de refugiados en el mapa. Una vez escogido, aparecerán
+      las soluciones propuestas para ese contexto.
+    </p>
+
+<div class="map-wrapper">
+
+  <div id="leaflet-map"></div>
+
+<aside id="camp-preview-card" class="camp-preview-card">
+  <button class="camp-preview-close" onclick="closeCampPreview()">×</button>
+
+  <div id="camp-preview-image" class="camp-preview-image"></div>
+
+  <div class="camp-preview-content">
+    <span class="camp-preview-label">Campo seleccionado</span>
+
+    <h3 id="preview-camp-name">Kakuma Refugee Camp</h3>
+    <p id="preview-camp-location">Kenia · Turkana</p>
+
+    <div class="camp-preview-stats">
+      <div>
+        <span id="preview-camp-pop">~279.000</span>
+        <small>población refugiada</small>
+      </div>
+
+      <div>
+        <span id="preview-camp-status">Documentado</span>
+        <small>estado de información</small>
+      </div>
+    </div>
+
+    <p id="preview-camp-desc" class="camp-preview-desc">
+      Campo documentado para analizar soluciones de transporte, agua y recursos locales.
+    </p>
+
+    <div class="camp-preview-tags">
+      <span>Agua</span>
+      <span>Transporte</span>
+      <span>Materiales locales</span>
+    </div>
+
+    <div class="camp-preview-actions">
+      <button class="btn-primary" onclick="goToCampInfo()">
+        Ver información del campo
+      </button>
+
+      <button class="btn-secondary" onclick="goToCampSolutions()">
+        Ver soluciones
+      </button>
+    </div>
+  </div>
+</aside>
+
+</div>
+
+<div class="map-legend">
+      <div class="legend-item"><div class="legend-dot pilot"></div> Caso piloto con soluciones disponibles</div>
+      <div class="legend-item"><div class="legend-dot camp"></div> Campo documentado</div>
+    </div>
+
+    <button class="btn-secondary" onclick="showPage('entrada')" style="margin-top:2rem;">
+      Volver al inicio
+    </button>
+  </section>
+
+</section>
+
+<!-- SOLUCIONES DEL CAMPO -->
+
+<section id="soluciones-campo" class="page" style="display:none;">
+
+  <section class="camp-solutions-section">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2 class="section-title">Soluciones disponibles</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <p class="map-intro" id="camp-solutions-intro">
+      Selecciona una solución propuesta para este campo.
+    </p>
+
+    <div class="camp-selected-card">
+      <span class="camp-label">Campo seleccionado</span>
+      <h3 id="selected-camp-name">Kakuma Refugee Camp</h3>
+
+      <div class="camp-meta-with-map">
+        <p id="selected-camp-meta">Kenia · Turkana · ~279.000 refugiados</p>
+        <img
+          src="Mini_mapa_Kenia_Turkana.png"
+          alt="Mapa de Kenia con Turkana destacada"
+          class="mini-kenya-map"
+        >
+      </div>
+    </div>
+
+    <div class="solutions-results-grid instagram-grid">
+
+      <div class="solution-result-card instagram-card" onclick="showPage('ficha-solucion')">
+        <div class="instagram-image">
+          <img src="propuesta.png" alt="Sistema modular de transporte y almacenamiento de agua">
+        </div>
+
+        <div class="instagram-content">
+          <span class="sol-num">01 / AGUA</span>
+
+          <h3>Sistema modular de transporte y almacenamiento de agua</h3>
+
+          <p>
+            Módulo adaptable para transportar agua mediante bicicleta, arrastre manual
+            o apoyo sobre hombros. Construido con madera local, cámaras de bicicleta,
+            bidones y piezas reutilizadas.
+          </p>
+
+          <div class="solution-meta">
+            <span>Materiales locales</span>
+            <span>Manual disponible</span>
+            <span>Baja tecnología</span>
+          </div>
+
+          <button class="btn-primary">Ver solución</button>
+        </div>
+      </div>
+
+      <div class="solution-result-card instagram-card disabled">
+        <div class="instagram-image">
+          <img src="filtro.png" alt="Filtro de pretratamiento por capas">
+        </div>
+
+        <div class="instagram-content">
+          <span class="sol-num">02 / AGUA</span>
+
+          <h3>Filtro de pretratamiento por capas</h3>
+
+          <p>
+            Sistema básico de filtración mediante arena, grava y carbón vegetal para
+            reducir turbidez antes de la desinfección.
+          </p>
+
+          <div class="solution-meta">
+            <span>Ficha en desarrollo</span>
+            <span>Materiales locales</span>
+          </div>
+
+          <button class="btn-secondary">Próximamente</button>
+        </div>
+      </div>
+
+      <div class="solution-result-card instagram-card disabled">
+        <div class="instagram-image">
+          <img src="union_flexible.png" alt="Unión flexible para estructuras locales">
+        </div>
+
+        <div class="instagram-content">
+          <span class="sol-num">03 / ESTRUCTURA</span>
+
+          <h3>Unión flexible para estructuras locales</h3>
+
+          <p>
+            Sistema de unión de palos mediante cámaras de bicicleta o tiras textiles
+            reutilizadas. Permite construir racks, soportes y estructuras ligeras.
+          </p>
+
+          <div class="solution-meta">
+            <span>Ficha en desarrollo</span>
+            <span>Reparable</span>
+          </div>
+
+          <button class="btn-secondary">Próximamente</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="margin-top:2rem;">
+      <button class="btn-secondary" onclick="showPage('buscar-solucion')">
+        Volver al mapa
+      </button>
+    </div>
+
+  </section>
+
+</section>
+
+<!-- INFORMACIÓN GENERAL DEL CAMPO -->
+<section id="contexto-diseno" class="page" style="display:none;">
+
+<section id="design-context-section" class="design-context-section">
+
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2 class="section-title">Información del campo</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <p class="map-intro" id="design-context-intro">
+      Revisa el contexto del campo antes de consultar soluciones o plantear una nueva propuesta.
+    </p>
+
+<div class="camp-selected-card">
+  <span class="camp-label">Campo seleccionado</span>
+  <h3 id="design-camp-name">Kakuma Refugee Camp</h3>
+
+  <div class="camp-meta-with-map">
+    <p id="design-camp-meta">Kenia · Turkana · ~279.000 refugiados</p>
+    <img
+      src="Mini_mapa_Kenia_Turkana.png"
+      alt="Mapa de Kenia con Turkana destacada"
+      class="mini-kenya-map"
+    >
+  </div>
+</div>
+
+    <div class="field-intro-card">
+      <span class="process-label">Contexto general</span>
+      <p>
+        Kakuma Refugee Camp se utiliza como caso piloto de la plataforma por la presencia
+        de necesidades vinculadas al acceso al agua, la movilidad interna y la disponibilidad
+        de materiales reutilizables. Su contexto permite explorar soluciones de baja tecnología
+        basadas en recursos locales, reparación comunitaria y adaptación a medios existentes
+        como la bicicleta.
+      </p>
+    </div>
+
+    <div class="field-data-grid">
+
+      <div class="field-data-card">
+        <span>Fundación</span>
+        <strong>1991</strong>
+      </div>
+
+      <div class="field-data-card">
+        <span>Región</span>
+        <strong>Turkana</strong>
+      </div>
+
+      <div class="field-data-card">
+        <span>Clima</span>
+        <strong>Semiárido</strong>
+      </div>
+
+    </div>
+
+    <div class="subsection-header">
+      <span>01</span>
+      <h3>Condiciones del contexto</h3>
+    </div>
+
+    <div class="design-context-grid expanded">
+
+<div class="design-context-card">
+  <img src="falling_water_droplet_and_faucet.png" alt="Agua" class="design-context-icon">
+  <span class="ctx-name">Agua</span>
+  <p>
+          El acceso al agua depende de puntos de distribución centralizados. Muchas familias
+          deben desplazarse hasta estos puntos para llenar bidones de gran capacidad. El
+          transporte manual de recipientes de 20 litros supone esfuerzo físico, tiempo y exposición.
+  </p>
+</div>
+
+      <div class="design-context-card">
+        <img src="minimalist_bicycle_illustration_in_brown_outline.png" alt="Transporte" class="design-context-icon">
+        <span class="ctx-name">Transporte</span>
+        <p>
+          El transporte motorizado es limitado. Las bicicletas son uno de los medios más accesibles
+          dentro del campo, aunque muchas cargas siguen moviéndose a pie o mediante soluciones
+          improvisadas.
+        </p>
+      </div>
+
+      <div class="design-context-card">
+        <img src="minimalist_shield_with_person_icon.png" alt="Seguridad individual" class="design-context-icon">
+        <span class="ctx-name">Seguridad individual</span>
+        <p>
+          Los desplazamientos repetidos hacia puntos de abastecimiento pueden aumentar la exposición
+          de mujeres, niñas y niños. Reducir trayectos, tiempo de recorrido y esfuerzo físico puede
+          mejorar la seguridad cotidiana.
+        </p>
+      </div>
+
+      <div class="design-context-card">
+        <img src="wood_and_leaf_emblem_design.png" alt="Materiales locales" class="design-context-icon">
+        <span class="ctx-name">Materiales locales</span>
+        <p>
+          El entorno y los mercados informales permiten acceder a madera de Prosopis, cámaras de
+          bicicleta, bidones plásticos, sacos, lonas, cuerdas, arena, grava y metal reciclado.
+        </p>
+      </div>
+
+      <div class="design-context-card">
+        <img src="minimalist_sun_icon_illustration.png" alt="Clima" class="design-context-icon">
+        <span class="ctx-name">Clima</span>
+        <p>
+          Kakuma se sitúa en una zona semiárida, con temperaturas elevadas, radiación solar intensa,
+          polvo y precipitaciones irregulares. Los materiales deben resistir exposición prolongada
+          al sol y desgaste diario.
+        </p>
+      </div>
+
+      <div class="design-context-card">
+        <img src="market_stall_with_produce_icon.png" alt="Economía informal" class="design-context-icon">
+        <span class="ctx-name">Economía informal</span>
+        <p>
+          Existe una economía local activa basada en mercados, reparación, reutilización e intercambio
+          de materiales. Las soluciones con piezas conocidas y reparables tienen mayor posibilidad
+          de adopción.
+        </p>
+      </div>
+
+    </div>
+
+    <div class="subsection-header">
+      <span>02</span>
+      <h3>Recursos y materiales disponibles</h3>
+    </div>
+
+<div class="field-resources-grid">
+
+  <div class="field-resource-card">
+    <img src="Madera_de_mezquite.png" alt="Madera de mezquite / Prosopis" class="field-resource-img">
+    <div class="field-resource-content">
+      <span class="resource-name-mini">Madera de mezquite / Prosopis</span>
+      <p><strong>Disponibilidad:</strong> Alta</p>
+      <p>Usada para estructuras portantes, parrillas, soportes, bastidores y elementos rígidos.</p>
+    </div>
+  </div>
+
+  <div class="field-resource-card">
+    <img src="Bidones_plasticos.png" alt="Bidones plásticos" class="field-resource-img">
+    <div class="field-resource-content">
+      <span class="resource-name-mini">Bidones plásticos</span>
+      <p><strong>Disponibilidad:</strong> Media</p>
+      <p>Usados para transporte y almacenamiento de agua, depósitos, contenedores o piezas base.</p>
+    </div>
+  </div>
+
+  <div class="field-resource-card">
+    <img src="Camaras_de_bicicleta.png" alt="Cámaras de bicicleta" class="field-resource-img">
+    <div class="field-resource-content">
+      <span class="resource-name-mini">Cámaras de bicicleta</span>
+      <p><strong>Disponibilidad:</strong> Alta</p>
+      <p>Útiles como uniones flexibles, tirantes, correas, fijaciones y elementos de amortiguación.</p>
+    </div>
+  </div>
+
+  <div class="field-resource-card">
+    <img src="Lonas_y_sacos_reutilizados.png" alt="Lonas y sacos reutilizados" class="field-resource-img">
+    <div class="field-resource-content">
+      <span class="resource-name-mini">Lonas y sacos reutilizados</span>
+      <p><strong>Disponibilidad:</strong> Alta</p>
+      <p>Aplicables como apoyos acolchados, correas, cubiertas, superficies textiles y protección.</p>
+    </div>
+  </div>
+
+  <div class="field-resource-card">
+    <img src="Arena_y_grava.png" alt="Arena y grava" class="field-resource-img">
+    <div class="field-resource-content">
+      <span class="resource-name-mini">Arena y grava</span>
+      <p><strong>Disponibilidad:</strong> Alta</p>
+      <p>Usadas para filtración por capas, drenaje, lastre, relleno o estabilización.</p>
+    </div>
+  </div>
+
+  <div class="field-resource-card">
+    <img src="Metal_reciclado.png" alt="Metal reciclado" class="field-resource-img">
+    <div class="field-resource-content">
+      <span class="resource-name-mini">Metal reciclado</span>
+      <p><strong>Disponibilidad:</strong> Variable</p>
+      <p>Puede utilizarse en uniones, soportes rígidos, refuerzos, ejes o piezas estructurales.</p>
+    </div>
+  </div>
+
+  <div class="field-resource-card">
+    <img src="Barro_o_arcilla.png" alt="Barro o arcilla" class="field-resource-img">
+    <div class="field-resource-content">
+      <span class="resource-name-mini">Barro o arcilla</span>
+      <p><strong>Disponibilidad:</strong> Variable</p>
+      <p>Aplicable en revestimientos, filtros cerámicos, vasijas o soluciones de baja carga.</p>
+    </div>
+  </div>
+
+  <div class="field-resource-card">
+    <img src="Cuerdas_y_textiles.png" alt="Cuerdas y textiles" class="field-resource-img">
+    <div class="field-resource-content">
+      <span class="resource-name-mini">Cuerdas y textiles</span>
+      <p><strong>Disponibilidad:</strong> Alta</p>
+      <p>Usadas para amarres, tirantes, redes de carga, asas, correas y fijaciones reparables.</p>
+    </div>
+  </div>
+
+</div>
+
+    <div class="subsection-header">
+      <span>03</span>
+      <h3>Necesidades detectadas</h3>
+    </div>
+
+    <div class="design-needs-block">
+      <span class="process-label">Selecciona una necesidad para diseñar una propuesta</span>
+
+      <div class="needs-grid">
+        <button class="need-card" onclick="selectNeed(this)">
+          Transporte de agua
+        </button>
+
+        <button class="need-card" onclick="selectNeed(this)">
+          Almacenamiento doméstico
+        </button>
+
+        <button class="need-card" onclick="selectNeed(this)">
+          Filtración básica
+        </button>
+
+        <button class="need-card" onclick="selectNeed(this)">
+          Transporte de carga
+        </button>
+
+        <button class="need-card" onclick="selectNeed(this)">
+          Reparación local
+        </button>
+      </div>
+    </div>
+
+    <div class="proposal-actions">
+      <button class="btn-primary" onclick="showPage('formulario-propuesta')">
+        Diseñar propuesta
+      </button>
+
+      <button class="btn-secondary" onclick="goToCampSolutions()">
+        Ver soluciones existentes
+      </button>
+
+      <button class="btn-secondary" onclick="openMapForSearching()">
+        Volver al mapa
+      </button>
+    </div>
+
+  </section>
+
+</section>
+
+<!-- FORMULARIO DE PROPUESTA -->
+
+<section id="formulario-propuesta" class="page" style="display:none;">
+
+  <section class="proposal-form-section">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2 class="section-title">Definir propuesta</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <p class="map-intro">
+      Completa una ficha básica para estructurar la solución. El objetivo es transformar
+      una idea inicial en una propuesta comprensible, replicable y adaptada al contexto.
+    </p>
+
+    <div class="proposal-layout">
+
+      <div class="proposal-form-card">
+        <span class="process-label">Ficha de diseño</span>
+
+        <div class="proposal-field">
+          <label>Nombre de la solución</label>
+          <input type="text" id="proposal-title" placeholder="Ej: Sistema modular de transporte de agua">
+        </div>
+
+        <div class="proposal-field">
+          <label>Problema que resuelve</label>
+          <textarea id="proposal-problem" rows="4" placeholder="Describe la necesidad concreta que quieres resolver..."></textarea>
+        </div>
+
+        <div class="proposal-field">
+          <label>Usuarios principales</label>
+          <textarea id="proposal-users" rows="3" placeholder="Ej: mujeres, niños, familias sin transporte motorizado..."></textarea>
+        </div>
+
+        <div class="proposal-field">
+          <label>Materiales disponibles</label>
+          <textarea id="proposal-materials" rows="4" placeholder="Ej: madera local, cámaras de bicicleta, bidones, sacos reutilizados..."></textarea>
+        </div>
+
+        <div class="proposal-field">
+          <label>Funcionamiento básico</label>
+          <textarea id="proposal-function" rows="5" placeholder="Explica cómo se usa, cómo se monta o cómo resuelve el problema..."></textarea>
+        </div>
+
+        <div class="proposal-field">
+          <label>Tipo de manual necesario</label>
+
+          <div class="manual-type-grid">
+            <button type="button" class="manual-type-card" onclick="selectManualType(this)">
+              Paso a paso ilustrado
+            </button>
+
+            <button type="button" class="manual-type-card" onclick="selectManualType(this)">
+              Plano de piezas
+            </button>
+
+            <button type="button" class="manual-type-card" onclick="selectManualType(this)">
+              Instrucciones sin texto
+            </button>
+          </div>
+        </div>
+
+<div class="proposal-actions">
+  <button class="btn-primary" onclick="generateProposalPreview()">
+    Generar vista previa
+  </button>
+
+  <button class="btn-secondary" onclick="showGeneratedProposal()">
+    Preparar propuesta
+  </button>
+
+  <button class="btn-secondary" onclick="showPage('contexto-diseno')">
+    Volver al contexto
+  </button>
+</div>
+
+      </div>
+
+      <div class="proposal-preview-card">
+        <span class="process-label">Vista previa</span>
+
+        <h3 id="preview-title">Nombre de la solución</h3>
+
+        <div class="preview-block">
+          <span>Campo</span>
+          <p id="preview-camp">Kakuma Refugee Camp</p>
+        </div>
+
+        <div class="preview-block">
+         <span>Necesidad seleccionada</span>
+         <p id="preview-need">Todavía no se ha seleccionado una necesidad.</p>
+        </div>
+
+        <div class="preview-block">
+          <span>Problema</span>
+          <p id="preview-problem">Todavía no se ha definido el problema.</p>
+        </div>
+
+        <div class="preview-block">
+          <span>Usuarios</span>
+          <p id="preview-users">Todavía no se han definido los usuarios.</p>
+        </div>
+
+        <div class="preview-block">
+          <span>Materiales</span>
+          <p id="preview-materials">Todavía no se han definido los materiales.</p>
+        </div>
+
+        <div class="preview-block">
+          <span>Funcionamiento</span>
+          <p id="preview-function">Todavía no se ha descrito el funcionamiento.</p>
+        </div>
+
+        <div class="preview-status">
+          Propuesta en borrador · pendiente de revisión comunitaria
+        </div>
+      </div>
+
+    </div>
+
+  </section>
+
+</section>
+
+<!-- PROPUESTA GENERADA -->
+<section id="propuesta-generada" class="page" style="display:none;">
+
+  <section class="generated-proposal-section">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2 class="section-title">Propuesta preparada</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <p class="map-intro">
+      La propuesta se ha estructurado como una ficha inicial. El siguiente paso sería
+      revisarla, completarla con dibujos o planos y convertirla en un manual abierto.
+    </p>
+
+    <div class="generated-layout">
+
+      <div class="generated-main-card">
+        <span class="process-label">Ficha generada</span>
+
+        <h3 id="generated-title">Propuesta sin título</h3>
+
+        <div class="generated-info-grid">
+          <div>
+            <span>Campo</span>
+            <p id="generated-camp">Kakuma Refugee Camp</p>
+          </div>
+
+          <div>
+            <span>Necesidad</span>
+            <p id="generated-need">Transporte de agua</p>
+          </div>
+        </div>
+
+        <div class="generated-block">
+          <span>Problema detectado</span>
+          <p id="generated-problem">
+            El problema todavía no se ha definido.
+          </p>
+        </div>
+
+        <div class="generated-block">
+          <span>Usuarios principales</span>
+          <p id="generated-users">
+            Los usuarios todavía no se han definido.
+          </p>
+        </div>
+
+        <div class="generated-block">
+          <span>Materiales propuestos</span>
+          <p id="generated-materials">
+            Los materiales todavía no se han definido.
+          </p>
+        </div>
+
+        <div class="generated-block">
+          <span>Funcionamiento básico</span>
+          <p id="generated-function">
+            El funcionamiento todavía no se ha definido.
+          </p>
+        </div>
+      </div>
+
+      <div class="generated-side-card">
+        <span class="process-label">Estado de la propuesta</span>
+
+        <ol class="generated-status-list">
+          <li class="done">Contexto seleccionado</li>
+          <li class="done">Necesidad definida</li>
+          <li class="done">Ficha básica creada</li>
+          <li>Dibujos o planos pendientes</li>
+          <li>Manual abierto pendiente</li>
+          <li>Revisión comunitaria pendiente</li>
+        </ol>
+
+        <div class="proposal-actions">
+          <button class="btn-primary" onclick="showPage('formulario-propuesta')">
+            Editar ficha
+          </button>
+
+          <button class="btn-secondary" onclick="showPage('entrada')">
+            Volver al inicio
+          </button>
+        </div>
+      </div>
+
+<div class="gmail-request-card">
+  <span class="process-label">Enviar solicitud</span>
+
+  <h3>Solicitar revisión inicial de la propuesta</h3>
+
+  <p>
+    La propuesta preparada funciona como una primera solicitud dentro de la plataforma.
+    Al enviarla, pasará por un filtro inicial de revisión en el que se valorará si la idea
+    es comprensible, viable, segura y adecuada al contexto seleccionado.
+  </p>
+
+  <p>
+    Si la propuesta es aceptada, se enviará al Gmail indicado una ficha técnica más completa.
+    En esa segunda fase se deberán desarrollar con mayor detalle los materiales, medidas,
+    proceso de fabricación, riesgos, mantenimiento, adaptaciones posibles y documentación
+    necesaria para convertir la propuesta en una solución abierta y replicable.
+  </p>
+
+  <div class="gmail-form">
+    <input
+      type="email"
+      id="proposal-gmail"
+      placeholder="Introduce tu Gmail"
+    >
+
+    <button class="btn-primary" onclick="submitProposalRequest()">
+      Enviar solicitud
+    </button>
+  </div>
+
+  <div id="gmail-confirmation" class="gmail-confirmation">
+    Solicitud enviada correctamente. La propuesta queda registrada como borrador pendiente
+    de revisión inicial. Si supera el filtro de validación, se enviará al Gmail indicado
+    una ficha técnica ampliada para completar el desarrollo de la solución.
+  </div>
+</div>
+  </section>
+
+</section>
+
+<!-- PROPONER SOLUCIÓN -->
+
+<section id="proponer-solucion" class="page" style="display:none;">
+
+  <section class="design-process-section">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2 class="section-title">Proponer una solución</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <p class="map-intro">
+      Este recorrido guía el desarrollo de una solución adaptada a un campo de refugiados concreto.
+      La propuesta parte del contexto, los recursos disponibles y una necesidad real detectada.
+    </p>
+
+    <div class="process-hero-card">
+      <div>
+        <span class="process-label">Recorrido de diseño</span>
+        <h3>Diseña desde el contexto, no desde el objeto</h3>
+        <p>
+          Antes de proponer una solución, la plataforma ayuda a seleccionar un campo,
+          comprender sus condiciones, revisar materiales disponibles y definir una necesidad concreta.
+        </p>
+      </div>
+
+      <button class="btn-primary" onclick="openMapForProposing()">
+        Seleccionar campo
+      </button>
+    </div>
+
+    <div class="process-grid">
+
+      <div class="process-card active">
+        <span class="process-num">01</span>
+        <h4>Seleccionar campo</h4>
+        <p>
+          Elegir el campo de refugiados sobre el que se quiere trabajar mediante el mapa interactivo.
+        </p>
+      </div>
+
+      <div class="process-card">
+        <span class="process-num">02</span>
+        <h4>Analizar contexto</h4>
+        <p>
+          Revisar clima, movilidad, seguridad, acceso a recursos y condiciones de uso del entorno.
+        </p>
+      </div>
+
+      <div class="process-card">
+        <span class="process-num">03</span>
+        <h4>Consultar recursos</h4>
+        <p>
+          Identificar materiales disponibles localmente, elementos reutilizables y técnicas accesibles.
+        </p>
+      </div>
+
+      <div class="process-card">
+        <span class="process-num">04</span>
+        <h4>Definir necesidad</h4>
+        <p>
+          Concretar el problema que se quiere resolver: agua, transporte, almacenamiento, refugio u otro.
+        </p>
+      </div>
+
+      <div class="process-card">
+        <span class="process-num">05</span>
+        <h4>Desarrollar propuesta</h4>
+        <p>
+          Plantear una solución fabricable, reparable y adaptable a partir de los recursos detectados.
+        </p>
+      </div>
+
+      <div class="process-card">
+        <span class="process-num">06</span>
+        <h4>Crear manual abierto</h4>
+        <p>
+          Convertir la propuesta en instrucciones visuales comprensibles y replicables por la comunidad.
+        </p>
+      </div>
+
+    </div>
+    
+<div class="proposal-actions">
+  <button class="btn-primary" onclick="openMapForProposing()">
+    Empezar seleccionando campo
+  </button>
+
+  <button class="btn-secondary" onclick="showPage('entrada')">
+    Volver al inicio
+  </button>
+</div>
+
+  </section>
+
+</section>
+
+<!-- KAKUMA PANEL -->
+
+<div id="overlay" onclick="closeKakuma()"></div>
+<aside id="kakuma-panel">
+  <div class="panel-header">
+    <button class="panel-close" onclick="closeKakuma()">✕ CERRAR</button>
+    <div class="panel-badge">★ Caso piloto</div>
+    <h2 class="panel-title">Kakuma<br>Refugee Camp</h2>
+    <div class="panel-location">↗ Kenia · Turkana · 3°42'N 35°35'E</div>
+    <div class="panel-stats">
+      <div class="stat-box">
+        <span class="stat-val">~279k</span>
+        <span class="stat-label">Refugiados</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-val">38°C</span>
+        <span class="stat-label">Temp. máx.</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-val">1991</span>
+        <span class="stat-label">Fundado</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="panel-tabs">
+    <button class="tab-btn active" onclick="switchTab(this, 'tab-contexto')">Contexto</button>
+    <button class="tab-btn" onclick="switchTab(this, 'tab-recursos')">Recursos</button>
+    <button class="tab-btn" onclick="switchTab(this, 'tab-soluciones')">Soluciones</button>
+  </div>
+
+  <!-- TAB: CONTEXTO -->
+  <div id="tab-contexto" class="tab-content active">
+    <div class="panel-desc">
+      Kakuma Refugee Camp es uno de los campos de refugiados más grandes y antiguos de Kenia. Su contexto se caracteriza por altas temperaturas, largos desplazamientos internos, limitación de recursos y dependencia de sistemas de reparto de agua. Este caso piloto analiza cómo los materiales disponibles localmente pueden transformarse en soluciones de transporte, almacenamiento y mejora de la calidad del agua.
+    </div>
+<div class="context-grid">
+
+  <div class="ctx-card">
+    <img src="falling_water_droplet_and_faucet.png" alt="Agua" class="ctx-icon-img">
+    <span class="ctx-name">Agua</span>
+    <p class="ctx-text">El acceso al agua depende de puntos de distribución centralizados. Las mujeres y niños recorren distancias de hasta 3 km con recipientes de 20 litros. La escasez y la calidad son problemáticas críticas.</p>
+  </div>
+
+  <div class="ctx-card">
+    <img src="minimalist_bicycle_illustration_in_brown_outline.png" alt="Transporte" class="ctx-icon-img">
+    <span class="ctx-name">Transporte</span>
+    <p class="ctx-text">El transporte motorizado es escaso. Las bicicletas son el principal medio de movilidad. La mayoría del transporte de cargas se realiza a pie o mediante improvisados sistemas de arrastre.</p>
+  </div>
+
+  <div class="ctx-card">
+    <img src="minimalist_shield_with_person_icon.png" alt="Seguridad individual" class="ctx-icon-img">
+    <span class="ctx-name">Seguridad individual</span>
+    <p class="ctx-text">Las mujeres y niñas son especialmente vulnerables durante los recorridos al punto de agua. Soluciones que reduzcan el tiempo y la exposición mejoran directamente la seguridad.</p>
+  </div>
+
+  <div class="ctx-card">
+    <img src="wood_and_leaf_emblem_design.png" alt="Materiales locales" class="ctx-icon-img">
+    <span class="ctx-name">Materiales locales</span>
+    <p class="ctx-text">El Prosopis juliflora (mezquite invasor) es abundante y proporciona madera firme. Los mercados informales ofrecen plásticos reciclados, cámaras de bicicleta y lonas reutilizadas.</p>
+  </div>
+
+  <div class="ctx-card">
+    <img src="minimalist_sun_icon_illustration.png" alt="Clima" class="ctx-icon-img">
+    <span class="ctx-name">Clima</span>
+    <p class="ctx-text">Clima semiárido con temperaturas entre 30-38°C. Precipitaciones escasas e irregulares. Los materiales deben soportar exposición prolongada al sol y a la polvareda.</p>
+  </div>
+
+  <div class="ctx-card">
+    <img src="market_stall_with_produce_icon.png" alt="Economía informal" class="ctx-icon-img">
+    <span class="ctx-name">Economía informal</span>
+    <p class="ctx-text">Existe un mercado local activo con intercambio de bienes reciclados, reparaciones y servicios. Las soluciones reparables y fabricables localmente tienen mayor adopción y sostenibilidad.</p>
+  </div>
+
+</div>
+  </div>
+
+  <!-- TAB: RECURSOS -->
+  <div id="tab-recursos" class="tab-content">
+    <div id="recursos-list"></div>
+  </div>
+
+  <!-- TAB: SOLUCIONES -->
+  <div id="tab-soluciones" class="tab-content">
+    <div class="solution-card pilot" onclick="document.getElementById('producto').scrollIntoView({behavior:'smooth'}); closeKakuma();">
+      <span class="sol-num">01 / AGUA</span>
+      <div class="sol-title">Sistema modular de transporte y almacenamiento de agua</div>
+      <p class="sol-desc">Módulo adaptable que permite transportar agua mediante bicicleta, arrastre manual o apoyo sobre hombros. Construido con madera local, cámaras de bicicleta reutilizadas, bidones y piezas plásticas.</p>
+      <div class="sol-link">Ver manual completo →</div>
+    </div>
+    <div class="solution-card">
+      <span class="sol-num">02 / AGUA</span>
+      <div class="sol-title">Filtro de pretratamiento por capas</div>
+      <p class="sol-desc">Sistema básico de filtración mediante arena, grava y carbón vegetal para reducir turbidez y partículas en suspensión antes de la desinfección. Construible localmente en menos de 2 horas.</p>
+      <div class="sol-link">Ver ficha →</div>
+    </div>
+    <div class="solution-card">
+      <span class="sol-num">03 / ESTRUCTURA</span>
+      <div class="sol-title">Unión flexible para estructuras locales</div>
+      <p class="sol-desc">Sistema de unión de palos mediante cámaras de bicicleta o tiras textiles reutilizadas. Permite construir estructuras ligeras —racks, soportes, refugios parciales— sin depender de piezas industriales.</p>
+      <div class="sol-link">Ver ficha →</div>
+    </div>
+  </div>
+</aside>
+
+<!-- FICHA DE SOLUCIÓN -->
+<section id="ficha-solucion" class="page" style="display:none;">
+
+<!-- PRODUCTO PILOTO -->
+<section id="producto">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <h2 class="section-title">Producto piloto</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="product-layout">
+    
+    <div class="product-sketch">
+      <span class="sketch-label"> Sistema modular · Kakuma, Kenia</span>
+      <img src="tu_imagen_subida.png" alt="Prototipo Piloto Kakuma" class="img-render">
+    </div>
+
+    <div class="product-info">
+      <div class="product-tags">
+        <span class="product-tag">Agua</span>
+        <span class="product-tag">Transporte</span>
+        <span class="product-tag">Baja tecnología</span>
+        <span class="product-tag">Kakuma · Kenia</span>
+      </div>
+
+      <h3>Sistema modular de transporte y almacenamiento de agua</h3>
+
+      <p class="product-desc">
+        Módulo adaptable construido con materiales locales que permite transportar y almacenar agua de manera eficiente. Diseñado para ser fabricado, reparado y adaptado por la propia comunidad sin herramientas especializadas.
+      </p>
+
+      <div class="info-block">
+        <span class="info-block-title">Problema que resuelve</span>
+        <p>
+          Las mujeres y niños recorren largas distancias cargando manualmente bidones de agua de 20 litros. Este sistema permite transportar mayor volumen con menor esfuerzo físico, reduciendo el tiempo de exposición y el desgaste corporal.
+        </p>
+      </div>
+
+      <div class="info-block">
+        <span class="info-block-title">Usuarios principales</span>
+        <p>
+          Mujeres, niños y familias sin acceso a transporte motorizado. Personas mayores o con movilidad reducida. Grupos comunitarios que gestionan la distribución de agua.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+
+  <!-- Modos de uso -->
+
+<div style="margin-top:0.5rem; padding-left:3rem; padding-right:3rem;">
+  <h4 style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--earth);margin-bottom:1.5rem;padding-bottom:0.5rem;border-bottom:1px solid rgba(44,42,30,0.1);">
+    Modos de uso
+  </h4>
+
+  <div class="modos-grid">
+    <div class="modo-card">
+      <span class="modo-num">01</span>
+      <div class="modo-title">Acoplado a bicicleta</div>
+      <p class="modo-desc">El sistema se fija a la parrilla trasera mediante las uniones de cámara de bicicleta. Permite transportar hasta 40L con estabilidad.</p>
+    </div>
+
+    <div class="modo-card">
+      <span class="modo-num">02</span>
+      <div class="modo-title">Trineo de arrastre</div>
+      <p class="modo-desc">La base de plástico reutilizado actúa como deslizador. Se arrastra por tierra compacta con una cuerda frontal, liberando las manos.</p>
+    </div>
+
+    <div class="modo-card">
+      <span class="modo-num">03</span>
+      <div class="modo-title">Transporte sobre hombros</div>
+      <p class="modo-desc">Las tiras textiles permiten distribuir el peso entre ambos hombros, reduciendo la presión sobre la cabeza y la columna vertebral.</p>
+    </div>
+
+    <div class="modo-card">
+      <span class="modo-num">04</span>
+      <div class="modo-title">Almacenamiento doméstico</div>
+      <p class="modo-desc">En la vivienda, el sistema se convierte en un soporte estable que mantiene los bidones elevados del suelo y accesibles.</p>
+    </div>
+  </div>
+</div>
+
+  <!-- Materials table -->
+
+<div class="materials-section" style="padding-left:3rem; padding-right:3rem;padding-bottom:3rem;">
+  <h4>Materiales necesarios</h4>
+
+  <div class="materials-layout">
+
+    <div class="materials-image-block">
+      <img src="material.png" alt="Material necesario para fabricar el sistema" class="materials-image">
+    </div>
+
+    <div class="materials-table-block">
+      <table class="mat-table">
+        <thead>
+          <tr>
+            <th>Material</th>
+            <th>Cantidad aprox.</th>
+            <th>Disponibilidad en Kakuma</th>
+            <th>Función en el sistema</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Palos de madera local (Prosopis)</td>
+            <td>6–8 palos de 60–100 cm</td>
+            <td>Alta</td>
+            <td>Estructura portante</td>
+          </tr>
+          <tr>
+            <td>Cámara de bicicleta reutilizada</td>
+            <td>2–3 unidades</td>
+            <td>Alta</td>
+            <td>Uniones flexibles y tirantes</td>
+          </tr>
+          <tr>
+            <td>Bidón o depósito plástico</td>
+            <td>2 bidones de 20L</td>
+            <td>Media</td>
+            <td>Contenedor de agua</td>
+          </tr>
+          <tr>
+            <td>Tela o saco reutilizado</td>
+            <td>1–2 m²</td>
+            <td>Alta</td>
+            <td>Apoyos para hombros y relleno</td>
+          </tr>
+          <tr>
+            <td>Plástico rígido reutilizado</td>
+            <td>1 lámina de ~50×30 cm</td>
+            <td>Variable</td>
+            <td>Base de arrastre (trineo)</td>
+          </tr>
+          <tr>
+            <td>Cuerda o tiras textiles</td>
+            <td>3–4 metros</td>
+            <td>Alta</td>
+            <td>Amarre y ajuste del sistema</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+</section>
+
+<!-- MANUAL -->
+
+<section id="manual">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <h2 class="section-title" style="color:var(--sand);">Manual de construcción</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <p class="manual-intro">
+    Instrucciones paso a paso para fabricar el sistema modular. Diseñado para ser comprensible
+    sin necesidad de leer: los dibujos son el lenguaje principal.
+  </p>
+
+  <a href="manual_kakuma.pdf" download class="btn-primary manual-download-btn">
+    Descargar PDF
+  </a>
+
+  <div class="steps-grid" id="steps-grid"></div>
+</section>
+
+<!-- COMENTARIOS -->
+<section id="comentarios">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <h2 class="section-title">Opiniones y aportaciones</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="comments-list" id="comments-list">
+    <div class="comment-card">
+      <p class="comment-text">"La idea de usar cámaras de bicicleta como elemento de unión es brillante. Es barato, elástico, duradero y todo el mundo sabe cómo usarlo."</p>
+      <div class="comment-author">Yolanda M. — Diseñadora industrial, Madrid</div>
+    </div>
+    <div class="comment-card">
+      <p class="comment-text">"Como estudiante de ingeniería de desarrollo, este tipo de proyectos me parece fundamental. El enfoque en recursos locales marca la diferencia respecto a las soluciones importadas que no se usan."</p>
+      <div class="comment-author">Álvaro R. — Estudiante, ETSIT Madrid</div>
+    </div>
+    <div class="comment-card">
+      <p class="comment-text">"Trabajé en Turkana y esta propuesta responde a una necesidad real. Me parece muy valioso que no sea solo un producto, sino una solución abierta, adaptable y fácil de replicar en otros contextos."</p>
+      <div class="comment-author">Sara O. — Cooperante, MSF</div>
+    </div>
+  </div>
+
+  <div class="comment-form">
+    <h4>Añadir opinión o aportación</h4>
+    <div class="form-field">
+      <label>Nombre y perfil</label>
+      <input type="text" id="c-name" placeholder="Ej: Ana G. — Arquitecta, Valencia">
+    </div>
+    <div class="form-field">
+      <label>Tu comentario</label>
+      <textarea id="c-text" rows="4" placeholder="Comparte tu experiencia, observación técnica o propuesta de mejora..."></textarea>
+    </div>
+    <button class="btn-primary" onclick="addComment()">Enviar aportación</button>
+  </div>
+</section>
+
+  <section style="padding:3rem; background:var(--bone);">
+    <button class="btn-secondary" onclick="showPage('soluciones-campo')">
+      Volver a soluciones de Kakuma
+    </button>
+  </section>
+
+</section>
+
+
+
+<!-- CIERRE -->
+<section id="cierre">
+  <p class="cierre-quote">"Diseñar no empieza con un objeto, sino con <em>entender el lugar</em> donde ese objeto debe existir."</p>
+<div class="cierre-sub">TUKO Lab · Design together for local contexts · Trabajo de Fin de Grado</div>
+  <div class="cierre-actions">
+<a href="#" class="btn-primary" onclick="openMapForSearching(); return false;">
+  Explorar el mapa
+</a>
+<a href="#" class="btn-secondary" onclick="showCampSolutions(camps.find(c => c.name === 'Kakuma')); return false;">
+  Ver soluciones abiertas
+</a>
+  </div>
+</section>
+
+<footer class="footer">
+<span>TUKO LAB — PROTOTIPO TFG — DISEÑO DE PRODUCTO</span>
+  <span>
+    Datos de carácter educativo. Fuentes:
+    <a href="https://www.acnur.org/" target="_blank" rel="noopener noreferrer">ACNUR</a>,
+    <a href="https://www.unhcr.org/" target="_blank" rel="noopener noreferrer">UNHCR</a>,
+    <a href="https://reliefweb.int/" target="_blank" rel="noopener noreferrer">ReliefWeb</a>.
+  </span>
+</footer>
+
+<script>
+
+// ─── MAP SETUP ───
+
+const map = L.map('leaflet-map', {
+  center: [10, 30],
+  zoom: 3,
+  zoomControl: true,
+  attributionControl: false
+});
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  subdomains: 'abcd',
+  maxZoom: 19
+}).addTo(map);
+
+const camps = [
+
+  // África
+
+  { name: 'Kakuma', country: 'Kenia', lat: 3.73, lng: 34.84, pilot: true, pop: '~279.000 refugiados' },
+  { name: 'Dadaab', country: 'Kenia', lat: 1.86, lng: 40.31, pilot: false, pop: '~230.000 refugiados' },
+  { name: 'Zaatari', country: 'Jordania', lat: 32.29, lng: 37.01, pilot: false, pop: '~76.000 refugiados' },
+  { name: "Cox's Bazar", country: 'Bangladesh', lat: 21.52, lng: 92.02, pilot: false, pop: '~900.000 refugiados' },
+  { name: 'Kutupalong', country: 'Bangladesh', lat: 21.21, lng: 92.17, pilot: false, pop: '~620.000 refugiados' },
+  { name: 'Azraq', country: 'Jordania', lat: 31.83, lng: 36.79, pilot: false, pop: '~41.000 refugiados' },
+  { name: 'Dagahaley', country: 'Kenia', lat: 0.18, lng: 40.31, pilot: false, pop: 'Complejo de Dadaab' },
+  { name: 'Hagadera', country: 'Kenia', lat: 0.00, lng: 40.32, pilot: false, pop: 'Complejo de Dadaab' },
+  { name: 'Ifo', country: 'Kenia', lat: 0.11, lng: 40.31, pilot: false, pop: 'Complejo de Dadaab' },
+  { name: 'Bidi Bidi', country: 'Uganda', lat: 3.37, lng: 31.35, pilot: false, pop: 'Uno de los mayores asentamientos de refugiados de África' },
+  { name: 'Nakivale', country: 'Uganda', lat: -0.79, lng: 30.91, pilot: false, pop: 'Asentamiento de refugiados' },
+  { name: 'Kyangwali', country: 'Uganda', lat: 1.13, lng: 30.82, pilot: false, pop: 'Asentamiento de refugiados' },
+  { name: 'Rhino Camp', country: 'Uganda', lat: 2.94, lng: 31.31, pilot: false, pop: 'Asentamiento de refugiados' },
+  { name: 'Adjumani', country: 'Uganda', lat: 3.38, lng: 31.78, pilot: false, pop: 'Distrito con varios asentamientos' },
+  { name: 'Palabek', country: 'Uganda', lat: 3.44, lng: 32.57, pilot: false, pop: 'Asentamiento de refugiados' },
+  { name: 'Nyarugusu', country: 'Tanzania', lat: -4.29, lng: 30.39, pilot: false, pop: 'Campo de refugiados' },
+  { name: 'Nduta', country: 'Tanzania', lat: -3.55, lng: 30.78, pilot: false, pop: 'Campo de refugiados' },
+  { name: 'Mtendeli', country: 'Tanzania', lat: -3.34, lng: 30.87, pilot: false, pop: 'Campo de refugiados' },
+  { name: 'Dzaleka', country: 'Malawi', lat: -13.68, lng: 33.89, pilot: false, pop: 'Campo de refugiados' },
+  { name: 'Mantapala', country: 'Zambia', lat: -9.37, lng: 29.17, pilot: false, pop: 'Asentamiento de refugiados' },
+  { name: 'Meheba', country: 'Zambia', lat: -13.10, lng: 25.65, pilot: false, pop: 'Asentamiento de refugiados' },
+  { name: 'Mayukwayukwa', country: 'Zambia', lat: -14.87, lng: 24.38, pilot: false, pop: 'Asentamiento de refugiados' },
+  { name: 'Mbera', country: 'Mauritania', lat: 16.27, lng: -7.02, pilot: false, pop: 'Campo de refugiados malienses' },
+  { name: 'Minawao', country: 'Camerún', lat: 10.56, lng: 14.32, pilot: false, pop: 'Campo de refugiados' },
+  { name: 'Gado-Badzéré', country: 'Camerún', lat: 5.74, lng: 14.50, pilot: false, pop: 'Sitio de refugiados' },
+  { name: 'Gambella', country: 'Etiopía', lat: 8.25, lng: 34.59, pilot: false, pop: 'Región con campos de refugiados' },
+  { name: 'Jewi', country: 'Etiopía', lat: 8.22, lng: 34.30, pilot: false, pop: 'Campo de refugiados' },
+  { name: 'Kule', country: 'Etiopía', lat: 8.28, lng: 34.38, pilot: false, pop: 'Campo de refugiados' },
+  { name: 'Tierkidi', country: 'Etiopía', lat: 8.34, lng: 34.29, pilot: false, pop: 'Campo de refugiados' },
+  { name: 'Hitsats', country: 'Etiopía', lat: 14.12, lng: 38.74, pilot: false, pop: 'Campo histórico / desplazamiento eritreo' },
+  { name: 'Kiryandongo', country: 'Uganda', lat: 1.88, lng: 32.06, pilot: false, pop: 'Asentamiento de refugiados' },
+  { name: 'Nyumanzi', country: 'Uganda', lat: 3.31, lng: 31.76, pilot: false, pop: 'Asentamiento de refugiados' },
+  { name: 'Mungula', country: 'Uganda', lat: 3.24, lng: 31.75, pilot: false, pop: 'Asentamiento de refugiados' },
+  { name: 'Kiziba', country: 'Ruanda', lat: -2.15, lng: 29.35, pilot: false, pop: 'Campo de refugiados' },
+  { name: 'Mahama', country: 'Ruanda', lat: -2.33, lng: 30.77, pilot: false, pop: 'Campo de refugiados' },
+  { name: 'Gihembe', country: 'Ruanda', lat: -1.55, lng: 30.05, pilot: false, pop: 'Campo histórico / población refugiada' },
+
+  // Oriente Medio
+
+  { name: 'Zaatari', country: 'Jordania', lat: 32.29, lng: 37.01, pilot: false, pop: '~76.000 refugiados' },
+  { name: 'Azraq', country: 'Jordania', lat: 31.83, lng: 36.79, pilot: false, pop: '~41.000 refugiados' },
+  { name: 'Domiz', country: 'Irak', lat: 36.78, lng: 42.88, pilot: false, pop: '~30.000 refugiados' },
+  { name: 'Al Hol', country: 'Siria', lat: 36.39, lng: 41.10, pilot: false, pop: '~40.000 personas desplazadas' },
+
+  // Asia
+
+  { name: 'Kutupalong', country: 'Bangladesh', lat: 21.21, lng: 92.17, pilot: false, pop: 'Campo de refugiados rohingya' },
+  { name: 'Balukhali', country: 'Bangladesh', lat: 21.20, lng: 92.16, pilot: false, pop: 'Asentamiento rohingya en Cox’s Bazar' },
+  { name: 'Nayapara', country: 'Bangladesh', lat: 20.89, lng: 92.25, pilot: false, pop: 'Campo de refugiados rohingya' },
+  { name: 'Leda', country: 'Bangladesh', lat: 20.86, lng: 92.24, pilot: false, pop: 'Asentamiento rohingya' },
+  { name: 'Jamtoli', country: 'Bangladesh', lat: 21.15, lng: 92.15, pilot: false, pop: 'Campo/asentamiento en Cox’s Bazar' },
+  { name: 'Hakimpara', country: 'Bangladesh', lat: 21.17, lng: 92.16, pilot: false, pop: 'Campo/asentamiento en Cox’s Bazar' },
+  { name: 'Unchiprang', country: 'Bangladesh', lat: 20.91, lng: 92.26, pilot: false, pop: 'Campo/asentamiento rohingya' },
+  { name: 'Bhasan Char', country: 'Bangladesh', lat: 22.38, lng: 91.38, pilot: false, pop: 'Reubicación de población rohingya' },
+  { name: 'Mae La', country: 'Tailandia', lat: 17.13, lng: 98.39, pilot: false, pop: 'Campo de refugiados Karen' },
+  { name: 'Umpiem Mai', country: 'Tailandia', lat: 16.78, lng: 98.77, pilot: false, pop: 'Campo de refugiados en la frontera con Myanmar' },
+  { name: 'Nu Po', country: 'Tailandia', lat: 16.10, lng: 98.67, pilot: false, pop: 'Campo de refugiados en Tak' },
+  { name: 'Ban Mai Nai Soi', country: 'Tailandia', lat: 19.34, lng: 97.93, pilot: false, pop: 'Campo de refugiados en Mae Hong Son' },
+  { name: 'Mae Ra Ma Luang', country: 'Tailandia', lat: 18.86, lng: 97.89, pilot: false, pop: 'Campo de refugiados en Mae Hong Son' },
+  { name: 'Mae La Oon', country: 'Tailandia', lat: 18.42, lng: 97.76, pilot: false, pop: 'Campo de refugiados en Mae Hong Son' },
+  { name: 'Tham Hin', country: 'Tailandia', lat: 13.55, lng: 99.26, pilot: false, pop: 'Campo de refugiados en Ratchaburi' },
+  { name: 'Zaatari', country: 'Jordania', lat: 32.29, lng: 37.01, pilot: false, pop: 'Campo de refugiados sirios' },
+  { name: 'Azraq', country: 'Jordania', lat: 31.83, lng: 36.79, pilot: false, pop: 'Campo de refugiados sirios' },
+  { name: 'Emirati-Jordanian Camp', country: 'Jordania', lat: 31.96, lng: 36.58, pilot: false, pop: 'Campo de refugiados sirios' },
+  { name: 'Domiz', country: 'Irak', lat: 36.78, lng: 42.88, pilot: false, pop: 'Campo de refugiados sirios' },
+  { name: 'Kawergosk', country: 'Irak', lat: 36.34, lng: 43.87, pilot: false, pop: 'Campo de refugiados sirios' },
+  { name: 'Darashakran', country: 'Irak', lat: 36.48, lng: 44.05, pilot: false, pop: 'Campo de refugiados sirios' },
+  { name: 'Qushtapa', country: 'Irak', lat: 36.02, lng: 44.03, pilot: false, pop: 'Campo de refugiados sirios' },
+  { name: 'Arbat', country: 'Irak', lat: 35.48, lng: 45.58, pilot: false, pop: 'Campo de refugiados/desplazados' },
+  { name: 'Al Hol', country: 'Siria', lat: 36.39, lng: 41.10, pilot: false, pop: 'Campo para población desplazada' },
+  { name: 'Roj Camp', country: 'Siria', lat: 36.74, lng: 42.05, pilot: false, pop: 'Campo para población desplazada' },
+  { name: 'Atmeh', country: 'Siria', lat: 36.30, lng: 36.68, pilot: false, pop: 'Asentamiento de desplazados' },
+  { name: 'Jenin Camp', country: 'Palestina', lat: 32.46, lng: 35.29, pilot: false, pop: 'Campo de refugiados palestinos' },
+  { name: 'Balata Camp', country: 'Palestina', lat: 32.22, lng: 35.28, pilot: false, pop: 'Campo de refugiados palestinos' },
+  { name: 'Aida Camp', country: 'Palestina', lat: 31.72, lng: 35.20, pilot: false, pop: 'Campo de refugiados palestinos' },
+  { name: 'Shu’fat Camp', country: 'Palestina', lat: 31.82, lng: 35.24, pilot: false, pop: 'Campo de refugiados palestinos' },
+  { name: 'Shatila', country: 'Líbano', lat: 33.86, lng: 35.50, pilot: false, pop: 'Campo de refugiados palestinos' },
+  { name: 'Burj el-Barajneh', country: 'Líbano', lat: 33.84, lng: 35.50, pilot: false, pop: 'Campo de refugiados palestinos' },
+  { name: 'Ain al-Hilweh', country: 'Líbano', lat: 33.55, lng: 35.38, pilot: false, pop: 'Campo de refugiados palestinos' },
+  { name: 'Nahr el-Bared', country: 'Líbano', lat: 34.51, lng: 35.97, pilot: false, pop: 'Campo de refugiados palestinos' },
+  { name: 'Kilis / Öncüpınar', country: 'Turquía', lat: 36.95, lng: 37.12, pilot: false, pop: 'Antiguo campo/centro para refugiados sirios' },
+  { name: 'Nizip', country: 'Turquía', lat: 37.01, lng: 37.79, pilot: false, pop: 'Centro de alojamiento temporal' },
+  { name: 'Harran', country: 'Turquía', lat: 36.86, lng: 39.03, pilot: false, pop: 'Centro de alojamiento temporal' },
+  { name: 'Kharaz', country: 'Yemen', lat: 13.04, lng: 44.63, pilot: false, pop: 'Campo de refugiados' },
+  { name: 'Marib IDP Sites', country: 'Yemen', lat: 15.47, lng: 45.32, pilot: false, pop: 'Asentamientos de población desplazada' },
+
+  // América
+
+  { name: 'Maicao Reception Centre', country: 'Colombia', lat: 11.38, lng: -72.24, pilot: false, pop: 'Centro de recepción para población venezolana' },
+  { name: 'Riohacha / La Guajira', country: 'Colombia', lat: 11.54, lng: -72.91, pilot: false, pop: 'Zona de tránsito y acogida humanitaria' },
+  { name: 'Ipiales', country: 'Colombia', lat: 0.83, lng: -77.64, pilot: false, pop: 'Punto fronterizo y atención temporal' },
+  { name: 'Lajas Blancas', country: 'Panamá', lat: 8.43, lng: -77.72, pilot: false, pop: 'Estación de recepción migratoria' },
+  { name: 'San Vicente', country: 'Panamá', lat: 8.32, lng: -77.88, pilot: false, pop: 'Estación de recepción migratoria' },
+  { name: 'Los Planes de Gualaca', country: 'Panamá', lat: 8.53, lng: -82.30, pilot: false, pop: 'Centro de recepción temporal' },
+  { name: 'Tapachula', country: 'México', lat: 14.91, lng: -92.26, pilot: false, pop: 'Ciudad de llegada y servicios para solicitantes de asilo' },
+  { name: 'Tenosique', country: 'México', lat: 17.47, lng: -91.42, pilot: false, pop: 'Punto de tránsito y atención humanitaria' },
+  { name: 'Tijuana', country: 'México', lat: 32.51, lng: -117.04, pilot: false, pop: 'Zona fronteriza con red de albergues' },
+  { name: 'Pacaraima', country: 'Brasil', lat: 4.48, lng: -61.15, pilot: false, pop: 'Punto de entrada de población venezolana' },
+  { name: 'Boa Vista', country: 'Brasil', lat: 2.82, lng: -60.67, pilot: false, pop: 'Centros de acogida e integración' },
+  { name: 'Necoclí', country: 'Colombia', lat: 8.43, lng: -76.79, pilot: false, pop: 'Punto de tránsito hacia el Darién' },
+  { name: 'Capurganá', country: 'Colombia', lat: 8.64, lng: -77.35, pilot: false, pop: 'Punto de salida hacia el Darién' },
+
+  // Europa
+
+  { name: 'Moria / Lesbos', country: 'Grecia', lat: 39.17, lng: 26.23, pilot: false, pop: 'Campo histórico / cerrado' },
+  { name: 'Ritsona', country: 'Grecia', lat: 38.39, lng: 23.31, pilot: false, pop: '~3.000 refugiados' },
+];
+
+let selectedCamp = null;
+let mapMode = 'buscar';
+let selectedNeed = null;
+
+camps.forEach(camp => {
+  const color = camp.pilot ? '#8B3A2A' : '#6B7C4E';
+  const size = camp.pilot ? 16 : 10;
+
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="
+      width:${size}px;height:${size}px;
+      border-radius:50%;
+      background:${color};
+      border:2px solid rgba(255,255,255,0.4);
+      box-shadow:0 0 0 4px ${color}33;
+      cursor:pointer;
+    "></div>`,
+    iconSize: [size, size],
+    iconAnchor: [size/2, size/2]
+  });
+
+  const marker = L.marker([camp.lat, camp.lng], { icon }).addTo(map);
+
+  const popupContent = `
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;padding:0.5rem;min-width:180px;">
+      <div style="color:${camp.pilot ? '#8B3A2A' : '#6B7C4E'};font-weight:500;letter-spacing:0.1em;margin-bottom:0.3rem;">${camp.name}</div>
+      <div style="color:#888;font-size:0.6rem;margin-bottom:0.2rem;">${camp.country}</div>
+      <div style="color:#aaa;font-size:0.6rem;margin-bottom:0.6rem;">${camp.pop}</div>
+     ${camp.pilot ? `<div onclick="closePopup(); selectedCamp = camps.find(c => c.name === 'Kakuma'); showCampSolutions(selectedCamp);" style="background:#8B3A2A;color:white;padding:0.3rem 0.6rem;cursor:pointer;font-size:0.6rem;letter-spacing:0.1em;text-align:center;">VER SOLUCIONES →</div>` : '<div style="color:#666;font-size:0.6rem;">Documentación en desarrollo</div>'}    </div>
+  `;
+
+  marker.bindPopup(popupContent, {
+    closeButton: false,
+    className: 'custom-popup'
+  });
+
+marker.on('click', () => {
+  selectedCamp = camp;
+  showCampPreview(camp);
+});
+
+});
+
+// Popup style
+const style = document.createElement('style');
+style.textContent = `.custom-popup .leaflet-popup-content-wrapper { background:#1A1914; border:1px solid rgba(196,168,130,0.25); border-radius:0; box-shadow:0 8px 32px rgba(0,0,0,0.4); } .leaflet-popup-tip { background:#1A1914; } .leaflet-popup-content { margin:0; }`;
+document.head.appendChild(style);
+
+function closePopup() { map.closePopup(); }
+
+// ─── PANEL ───
+function openKakuma() {
+  const panel = document.getElementById('kakuma-panel');
+  const overlay = document.getElementById('overlay');
+  panel.style.display = 'block';
+  overlay.classList.add('open');
+  requestAnimationFrame(() => panel.classList.add('open'));
+  document.body.style.overflow = 'hidden';
+}
+
+function closeKakuma() {
+  const panel = document.getElementById('kakuma-panel');
+  const overlay = document.getElementById('overlay');
+  panel.classList.remove('open');
+  overlay.classList.remove('open');
+  setTimeout(() => { panel.style.display = 'none'; }, 400);
+  document.body.style.overflow = '';
+}
+
+// ─── TABS ───
+function switchTab(btn, tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+}
+
+function switchTabById(tabId) {
+  const btn = document.querySelector(`.tab-btn[onclick*="${tabId}"]`);
+  if (btn) switchTab(btn, tabId);
+}
+
+// ─── RESOURCES DATA ───
+const recursos = [
+{
+  name: 'Madera de mezquite / Prosopis juliflora',
+  avail: 'alta',
+  img: 'Madera_de_mezquite.png',
+  usos: 'Estructura portante, parrillas, soportes, techos ligeros.',
+  ventajas: 'Muy abundante (especie invasora), densa y resistente, se obtiene sin coste económico.',
+  limites: 'Difícil de trabajar sin herramientas. Peso variable según grosor. Puede pudrirse con humedad prolongada.'
+},
+  {
+    name: 'Bidones plásticos',
+    avail: 'media',
+    img: 'Bidones_plasticos.png',
+    usos: 'Almacenamiento y transporte de agua, flotadores, moldes.',
+    ventajas: 'Herméticos, livianos, manejables. Fácilmente adaptables con calor o corte.',
+    limites: 'Disponibilidad depende del mercado informal. Algunos no son aptos para agua potable.'
+  },
+  {
+    name: 'Cámaras de bicicleta',
+    avail: 'alta',
+   img: 'Camaras_de_bicicleta.png',
+    usos: 'Uniones flexibles, tirantes, correas, rellenos, impermeabilización.',
+    ventajas: 'Elásticas, resistentes, fáciles de cortar y anudar. Conocidas por toda la comunidad.',
+    limites: 'Se degradan con UV intenso a largo plazo. Deben revisarse periódicamente.'
+  },
+  {
+    name: 'Lonas y sacos reutilizados',
+    avail: 'alta',
+       img: 'Lonas_y_sacos_reutilizados.png',
+    usos: 'Apoyos acolchados, cubiertas protectoras, contenedores secundarios.',
+    ventajas: 'Gran disponibilidad (sacos de distribución humanitaria). Versátiles y cosibles.',
+    limites: 'Resistencia variable. No son impermeables sin tratamiento adicional.'
+  },
+  {
+    name: 'Arena y grava',
+    avail: 'alta',
+    img: 'Arena_y_grava.png',
+    usos: 'Filtración por capas, lastre, rellenos estructurales.',
+    ventajas: 'Recursos naturales abundantes en el entorno de Kakuma.',
+    limites: 'La eficacia filtrante requiere selección granulométrica y mantenimiento.'
+  },
+  {
+    name: 'Metal reciclado',
+    avail: 'variable',
+    img: 'Metal_reciclado.png',
+    usos: 'Soportes rígidos, apoyos, piezas de unión semi-permanentes.',
+    ventajas: 'Alta resistencia estructural cuando se dispone de él.',
+    limites: 'Disponibilidad irregular. Requiere herramientas para trabajarlo. Costo más elevado.'
+  },
+  {
+    name: 'Barro o arcilla',
+    avail: 'variable',
+    img: 'Barro_o_arcilla.png',
+    usos: 'Revestimientos, vasijas, filtros cerámicos, aislante térmico.',
+    ventajas: 'Material completamente local. Temperatura de trabajo baja. Tradición de uso en la región.',
+    limites: 'Frágil. Requiere secado lento. No apto para uso estructural bajo carga.'
+  },
+  {
+    name: 'Cuerdas y textiles',
+    avail: 'alta',
+    img: 'Cuerdas_y_textiles.png',
+    usos: 'Amarre, ajuste, correas, redes de carga, tirantes.',
+    ventajas: 'Múltiples materiales disponibles (sisal, nylon reciclado, rafia). Reparables.',
+    limites: 'Resistencia variable según material. Algunos se degradan con humedad prolongada.'
+  }
+];
+
+function renderRecursos() {
+  const container = document.getElementById('recursos-list');
+  container.innerHTML = recursos.map((r, i) => `
+    <div class="resource-card">
+      <div class="resource-header" onclick="toggleRecurso(${i})">
+        <div class="resource-name">${r.name}</div>
+        <div style="display:flex;align-items:center;gap:0.8rem;">
+          <span class="avail-badge avail-${r.avail}">${r.avail.charAt(0).toUpperCase() + r.avail.slice(1)}</span>
+          <span class="resource-chevron" id="chev-${i}">▾</span>
+        </div>
+      </div>
+
+      <div class="resource-body" id="rb-${i}">
+        <div class="resource-content">
+          <img src="${r.img}" alt="${r.name}" class="resource-img">
+
+          <div class="resource-info">
+            <div class="resource-row"><label>Usos</label><span>${r.usos}</span></div>
+            <div class="resource-row"><label>Ventajas</label><span>${r.ventajas}</span></div>
+            <div class="resource-row"><label>Límites</label><span>${r.limites}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleRecurso(i) {
+  const body = document.getElementById(`rb-${i}`);
+  const chev = document.getElementById(`chev-${i}`);
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+renderRecursos();
+
+// ─── MANUAL STEPS ───
+const steps = [
+  { title: 'Seleccionar palos', desc: 'Elegir 6–8 palos rectos de Prosopis de 60–100 cm. Limpiar corteza y dejar secar 24h al sol.', svg: `<svg viewBox="0 0 100 80" class="step-svg"><line x1="20" y1="70" x2="80" y2="10" stroke="#6B7C4E" stroke-width="4" stroke-linecap="round"/><line x1="30" y1="72" x2="90" y2="12" stroke="#6B7C4E" stroke-width="3" stroke-linecap="round" opacity="0.5"/><circle cx="85" cy="12" r="6" fill="none" stroke="#C4A882" stroke-width="1.5"/><line x1="80" y1="9" x2="92" y2="15" stroke="#C4A882" stroke-width="1"/><line x1="80" y1="15" x2="92" y2="9" stroke="#C4A882" stroke-width="1"/><text x="5" y="50" font-family="IBM Plex Mono" font-size="6" fill="rgba(245,240,232,0.4)">✓ Recto</text><text x="5" y="60" font-family="IBM Plex Mono" font-size="6" fill="rgba(196,168,130,0.4)">✗ Nudos</text></svg>` },
+  { title: 'Preparar estructura', desc: 'Disponer los palos en forma de H. Dos palos horizontales conectando cuatro verticales.', svg: `<svg viewBox="0 0 100 80" class="step-svg"><line x1="20" y1="15" x2="20" y2="65" stroke="#6B7C4E" stroke-width="3" stroke-linecap="round"/><line x1="50" y1="15" x2="50" y2="65" stroke="#6B7C4E" stroke-width="3" stroke-linecap="round"/><line x1="80" y1="15" x2="80" y2="65" stroke="#6B7C4E" stroke-width="3" stroke-linecap="round"/><line x1="10" y1="30" x2="90" y2="30" stroke="#C4A882" stroke-width="2.5"/><line x1="10" y1="55" x2="90" y2="55" stroke="#C4A882" stroke-width="2.5"/></svg>` },
+  { title: 'Unir con cámara', desc: 'Cortar tiras de 30 cm de la cámara de bicicleta. Envolver cada unión en X y anudar con tensión.', svg: `<svg viewBox="0 0 100 80" class="step-svg"><line x1="35" y1="10" x2="35" y2="70" stroke="#6B7C4E" stroke-width="4" stroke-linecap="round"/><line x1="10" y1="40" x2="60" y2="40" stroke="#6B7C4E" stroke-width="4" stroke-linecap="round"/><ellipse cx="35" cy="40" rx="14" ry="14" fill="none" stroke="#8B3A2A" stroke-width="2.5" stroke-dasharray="3,2"/><line x1="25" y1="30" x2="45" y2="50" stroke="#8B3A2A" stroke-width="2"/><line x1="45" y1="30" x2="25" y2="50" stroke="#8B3A2A" stroke-width="2"/><text x="65" y="38" font-family="IBM Plex Mono" font-size="7" fill="#C4A882">← Cámara</text></svg>` },
+  { title: 'Colocar bidones', desc: 'Situar los bidones de 20L sobre la estructura. Fijar con tiras textiles pasadas por las asas.', svg: `<svg viewBox="0 0 100 80" class="step-svg"><rect x="20" y="20" width="25" height="40" rx="3" stroke="#8B3A2A" stroke-width="2" fill="rgba(139,58,42,0.12)"/><rect x="55" y="20" width="25" height="40" rx="3" stroke="#8B3A2A" stroke-width="2" fill="rgba(139,58,42,0.12)"/><line x1="10" y1="60" x2="90" y2="60" stroke="#6B7C4E" stroke-width="3" stroke-linecap="round"/><line x1="10" y1="70" x2="90" y2="70" stroke="#6B7C4E" stroke-width="3" stroke-linecap="round"/><line x1="20" y1="35" x2="10" y2="35" stroke="#C4A882" stroke-width="1.5"/><line x1="10" y1="35" x2="10" y2="65" stroke="#C4A882" stroke-width="1.5"/><line x1="80" y1="35" x2="90" y2="35" stroke="#C4A882" stroke-width="1.5"/><line x1="90" y1="35" x2="90" y2="65" stroke="#C4A882" stroke-width="1.5"/></svg>` },
+  { title: 'Base de arrastre', desc: 'Fijar una lámina de plástico rígido bajo la estructura. Permitirá deslizar el sistema sobre tierra.', svg: `<svg viewBox="0 0 100 80" class="step-svg"><rect x="10" y="55" width="80" height="10" rx="2" fill="rgba(107,124,78,0.2)" stroke="#6B7C4E" stroke-width="2"/><rect x="25" y="20" width="20" height="35" rx="3" fill="rgba(139,58,42,0.1)" stroke="#8B3A2A" stroke-width="1.5"/><rect x="55" y="20" width="20" height="35" rx="3" fill="rgba(139,58,42,0.1)" stroke="#8B3A2A" stroke-width="1.5"/><path d="M10,55 Q5,62 8,70" stroke="#6B7C4E" stroke-width="1.5" fill="none" stroke-dasharray="2,2"/><text x="55" y="75" font-family="IBM Plex Mono" font-size="6" fill="#6B7C4E">Plástico reciclado</text></svg>` },
+  { title: 'Apoyos textiles', desc: 'Coser o anudar tiras de saco como apoyos para los hombros. Distribuyen el peso en modo manual.', svg: `<svg viewBox="0 0 100 80" class="step-svg"><circle cx="50" cy="18" r="10" stroke="rgba(245,240,232,0.3)" stroke-width="2" fill="none"/><line x1="50" y1="28" x2="50" y2="55" stroke="rgba(245,240,232,0.3)" stroke-width="3"/><line x1="30" y1="38" x2="70" y2="38" stroke="rgba(245,240,232,0.3)" stroke-width="3"/><path d="M30,38 Q20,50 22,65" stroke="#C4A882" stroke-width="2.5" fill="none"/><path d="M70,38 Q80,50 78,65" stroke="#C4A882" stroke-width="2.5" fill="none"/><line x1="15" y1="65" x2="35" y2="65" stroke="#C4A882" stroke-width="2"/><line x1="65" y1="65" x2="85" y2="65" stroke="#C4A882" stroke-width="2"/><text x="33" y="78" font-family="IBM Plex Mono" font-size="6" fill="#C4A882">← Hombros →</text></svg>` },
+  { title: 'Ajustar a bicicleta', desc: 'Posicionar en parrilla trasera. Unir con dos tiras de cámara en forma de X sobre la parrilla.', svg: `<svg viewBox="0 0 100 80" class="step-svg"><circle cx="25" cy="60" r="16" stroke="rgba(245,240,232,0.3)" stroke-width="1.5" fill="none"/><circle cx="75" cy="60" r="16" stroke="rgba(245,240,232,0.3)" stroke-width="1.5" fill="none"/><line x1="25" y1="60" x2="50" y2="35" stroke="rgba(245,240,232,0.3)" stroke-width="1.5"/><line x1="50" y1="35" x2="75" y2="60" stroke="rgba(245,240,232,0.3)" stroke-width="1.5"/><rect x="10" y="25" width="40" height="12" rx="1" fill="rgba(107,124,78,0.15)" stroke="#6B7C4E" stroke-width="1.5"/><line x1="10" y1="30" x2="50" y2="30" stroke="#8B3A2A" stroke-width="1" stroke-dasharray="2,2"/></svg>` },
+  { title: 'Prueba de carga', desc: 'Llenar con 5L de agua. Levantar o desplazar. Verificar equilibrio y que no haya movimiento de bidones.', svg: `<svg viewBox="0 0 100 80" class="step-svg"><rect x="30" y="25" width="40" height="40" rx="3" fill="rgba(139,58,42,0.08)" stroke="#8B3A2A" stroke-width="1.5"/><text x="44" y="50" font-family="IBM Plex Mono" font-size="10" fill="#8B3A2A">5L</text><path d="M15,65 L85,65" stroke="#6B7C4E" stroke-width="2"/><path d="M50,65 L50,75 M42,73 L50,80 L58,73" stroke="#C4A882" stroke-width="1.5" fill="none" stroke-linejoin="round"/><circle cx="75" cy="20" r="8" fill="none" stroke="#6B7C4E" stroke-width="1.5"/><line x1="72" y1="20" x2="75" y2="23" stroke="#6B7C4E" stroke-width="1.5"/><line x1="75" y1="23" x2="80" y2="16" stroke="#6B7C4E" stroke-width="1.5"/></svg>` },
+  { title: 'Revisar estabilidad', desc: 'Comprobar todas las uniones. Tensar las tiras flojas. Verificar que la base no fricciona en exceso.', svg: `<svg viewBox="0 0 100 80" class="step-svg"><circle cx="50" cy="40" r="28" fill="none" stroke="rgba(245,240,232,0.1)" stroke-width="8"/><circle cx="50" cy="40" r="28" fill="none" stroke="#6B7C4E" stroke-width="2" stroke-dasharray="6,4"/><text x="40" y="45" font-family="IBM Plex Mono" font-size="14" fill="#6B7C4E">✓</text><circle cx="25" cy="20" r="5" fill="none" stroke="#C4A882" stroke-width="1.5"/><circle cx="75" cy="20" r="5" fill="none" stroke="#C4A882" stroke-width="1.5"/><circle cx="25" cy="60" r="5" fill="none" stroke="#C4A882" stroke-width="1.5"/><circle cx="75" cy="60" r="5" fill="none" stroke="#C4A882" stroke-width="1.5"/></svg>` },
+  { title: 'Mantenimiento', desc: 'Cada 2 semanas: revisar uniones de cámara. Cada mes: aplicar aceite vegetal en las uniones de madera.', svg: `<svg viewBox="0 0 100 80" class="step-svg"><path d="M30,65 Q50,20 70,65" stroke="#6B7C4E" stroke-width="2" fill="none"/><circle cx="30" cy="65" r="5" fill="rgba(107,124,78,0.3)" stroke="#6B7C4E" stroke-width="1.5"/><circle cx="70" cy="65" r="5" fill="rgba(107,124,78,0.3)" stroke="#6B7C4E" stroke-width="1.5"/><circle cx="50" cy="37" r="5" fill="rgba(139,58,42,0.3)" stroke="#8B3A2A" stroke-width="1.5"/><text x="20" y="20" font-family="IBM Plex Mono" font-size="6" fill="#C4A882">2 semanas</text><text x="60" y="20" font-family="IBM Plex Mono" font-size="6" fill="#C4A882">1 mes</text><line x1="35" y1="22" x2="30" y2="62" stroke="rgba(196,168,130,0.3)" stroke-width="0.5"/><line x1="72" y1="22" x2="70" y2="62" stroke="rgba(196,168,130,0.3)" stroke-width="0.5"/></svg>` },
+];
+
+function renderSteps() {
+  const grid = document.getElementById('steps-grid');
+  grid.innerHTML = steps.map((s, i) => `
+    <div class="step-card">
+      <span class="step-num">${String(i+1).padStart(2,'0')} / ${String(steps.length).padStart(2,'0')}</span>
+      ${s.svg}
+      <div class="step-text"><strong style="font-family:'IBM Plex Mono',monospace;font-size:0.65rem;letter-spacing:0.05em;color:rgba(245,240,232,0.9);display:block;margin-bottom:0.3rem;">${s.title}</strong>${s.desc}</div>
+    </div>
+  `).join('');
+}
+
+renderSteps();
+
+// ─── COMMENTS ───
+function addComment() {
+  const name = document.getElementById('c-name').value.trim();
+  const text = document.getElementById('c-text').value.trim();
+  if (!name || !text) return;
+
+  const list = document.getElementById('comments-list');
+  const card = document.createElement('div');
+  card.className = 'comment-card';
+  card.style.animation = 'fadeUp 0.4s ease both';
+  card.innerHTML = `
+    <p class="comment-text">"${text}"</p>
+    <div class="comment-author">${name}</div>
+  `;
+  list.prepend(card);
+  document.getElementById('c-name').value = '';
+  document.getElementById('c-text').value = '';
+}
+// ─── CAMBIO DE PANTALLAS ───
+
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(page => {
+    page.style.display = 'none';
+  });
+
+  const selectedPage = document.getElementById(pageId);
+
+  if (selectedPage) {
+    selectedPage.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  setTimeout(() => {
+    if (pageId === 'buscar-solucion' && typeof map !== 'undefined') {
+      map.invalidateSize();
+    }
+  }, 300);
+}
+
+
+// ─── MOSTRAR SOLUCIONES DEL CAMPO ───
+
+function showCampSolutions(camp) {
+  const campName = document.getElementById('selected-camp-name');
+  const campMeta = document.getElementById('selected-camp-meta');
+  const campIntro = document.getElementById('camp-solutions-intro');
+
+  if (campName) {
+    campName.textContent = camp.name + ' Refugee Camp';
+  }
+
+  if (campMeta) {
+    campMeta.textContent = camp.country + ' · ' + camp.pop;
+  }
+
+  if (campIntro) {
+    campIntro.textContent =
+      'Estas son las soluciones propuestas para ' + camp.name +
+      '. Selecciona una ficha para consultar materiales, modos de uso y manual de construcción.';
+  }
+
+  showPage('soluciones-campo');
+}
+// ─── MODOS DEL MAPA ───
+
+function openMapForSearching() {
+  mapMode = 'buscar';
+  closeCampPreview();
+
+  const title = document.querySelector('#mapa .section-title');
+  const intro = document.querySelector('#mapa .map-intro');
+
+  if (title) {
+    title.textContent = 'Buscar una solución';
+  }
+
+  if (intro) {
+    intro.textContent =
+      'Selecciona un campo de refugiados en el mapa. Una vez escogido, aparecerán las soluciones propuestas para ese contexto.';
+  }
+
+  showPage('buscar-solucion');
+}
+
+function openMapForProposing() {
+  mapMode = 'proponer';
+  closeCampPreview();
+
+  const title = document.querySelector('#mapa .section-title');
+  const intro = document.querySelector('#mapa .map-intro');
+
+  if (title) {
+    title.textContent = 'Seleccionar campo';
+  }
+
+  if (intro) {
+    intro.textContent =
+      'Elige el campo sobre el que quieres diseñar una solución. Después podrás revisar su contexto, recursos disponibles y necesidades detectadas.';
+  }
+
+  showPage('buscar-solucion');
+}
+
+// ─── MOSTRAR CONTEXTO PARA DISEÑAR ───
+
+function showDesignContext(camp) {
+  const campName = document.getElementById('design-camp-name');
+  const campMeta = document.getElementById('design-camp-meta');
+  const intro = document.getElementById('design-context-intro');
+  const section = document.getElementById('design-context-section');
+
+  if (campName) {
+    campName.textContent = camp.name + ' Refugee Camp';
+  }
+
+  if (campMeta) {
+    campMeta.textContent = camp.country + ' · ' + camp.pop;
+  }
+
+  if (intro) {
+    intro.textContent =
+      'Antes de consultar soluciones o plantear una propuesta para ' + camp.name +
+      ', revisa sus condiciones de uso, recursos disponibles y necesidades detectadas.';
+  }
+
+  if (section) {
+    section.classList.remove('kakuma-bg');
+
+    if (camp.name === 'Kakuma') {
+      section.classList.add('kakuma-bg');
+    }
+  }
+
+  showPage('contexto-diseno');
+}
+
+function selectNeed(button) {
+  document.querySelectorAll('.need-card').forEach(card => {
+    card.classList.remove('selected');
+  });
+
+  button.classList.add('selected');
+  selectedNeed = button.textContent.trim();
+
+  const problemField = document.getElementById('proposal-problem');
+
+  if (!problemField) return;
+
+const suggestedProblems = {
+  'Transporte de agua': 'El transporte manual de bidones de agua requiere esfuerzo físico elevado, mucho tiempo y desplazamientos repetidos desde los puntos de abastecimiento hasta las viviendas.',
+  'Almacenamiento doméstico': 'El almacenamiento de agua y recursos en la vivienda suele depender de recipientes apoyados directamente en el suelo, con problemas de estabilidad, higiene y accesibilidad.',
+  'Filtración básica': 'El agua puede presentar turbidez o partículas en suspensión, por lo que se necesita un sistema básico de pretratamiento construible con materiales disponibles localmente.',
+  'Transporte de carga': 'El traslado de cargas dentro del campo depende muchas veces del esfuerzo manual o de soluciones improvisadas poco estables y difíciles de reparar.',
+  'Reparación local': 'Muchas soluciones se rompen o se adaptan durante el uso cotidiano, por lo que se necesitan sistemas construibles con piezas conocidas, materiales disponibles y reparaciones sencillas dentro del propio campo.'
+};
+
+  problemField.value = suggestedProblems[selectedNeed] || '';
+}
+
+function generateProposalPreview() {
+  const title = document.getElementById('proposal-title').value.trim();
+  const problem = document.getElementById('proposal-problem').value.trim();
+  const users = document.getElementById('proposal-users').value.trim();
+  const materials = document.getElementById('proposal-materials').value.trim();
+  const functioning = document.getElementById('proposal-function').value.trim();
+
+  const previewTitle = document.getElementById('preview-title');
+  const previewCamp = document.getElementById('preview-camp');
+  const previewNeed = document.getElementById('preview-need');
+  const previewProblem = document.getElementById('preview-problem');
+  const previewUsers = document.getElementById('preview-users');
+  const previewMaterials = document.getElementById('preview-materials');
+  const previewFunction = document.getElementById('preview-function');
+
+  if (previewTitle) {
+    previewTitle.textContent = title || 'Propuesta sin título';
+  }
+
+  if (previewCamp && selectedCamp) {
+    previewCamp.textContent = selectedCamp.name + ' Refugee Camp · ' + selectedCamp.country;
+  }
+
+  if (previewNeed) {
+    previewNeed.textContent = selectedNeed || 'Todavía no se ha seleccionado una necesidad.';
+  }
+
+  if (previewProblem) {
+    previewProblem.textContent = problem || 'Todavía no se ha definido el problema.';
+  }
+
+  if (previewUsers) {
+    previewUsers.textContent = users || 'Todavía no se han definido los usuarios.';
+  }
+
+  if (previewMaterials) {
+    previewMaterials.textContent = materials || 'Todavía no se han definido los materiales.';
+  }
+
+  if (previewFunction) {
+    previewFunction.textContent = functioning || 'Todavía no se ha descrito el funcionamiento.';
+  }
+}
+
+// ─── PROPUESTA GENERADA ───
+
+function showGeneratedProposal() {
+  generateProposalPreview();
+
+  const title = document.getElementById('proposal-title').value.trim();
+  const problem = document.getElementById('proposal-problem').value.trim();
+  const users = document.getElementById('proposal-users').value.trim();
+  const materials = document.getElementById('proposal-materials').value.trim();
+  const functioning = document.getElementById('proposal-function').value.trim();
+
+  const generatedTitle = document.getElementById('generated-title');
+  const generatedCamp = document.getElementById('generated-camp');
+  const generatedNeed = document.getElementById('generated-need');
+  const generatedProblem = document.getElementById('generated-problem');
+  const generatedUsers = document.getElementById('generated-users');
+  const generatedMaterials = document.getElementById('generated-materials');
+  const generatedFunction = document.getElementById('generated-function');
+
+  if (generatedTitle) {
+    generatedTitle.textContent = title || 'Propuesta sin título';
+  }
+
+  if (generatedCamp) {
+    generatedCamp.textContent = selectedCamp
+      ? selectedCamp.name + ' Refugee Camp · ' + selectedCamp.country
+      : 'Campo no seleccionado';
+  }
+
+  if (generatedNeed) {
+    generatedNeed.textContent = selectedNeed || 'Necesidad no seleccionada';
+  }
+
+  if (generatedProblem) {
+    generatedProblem.textContent = problem || 'El problema todavía no se ha definido.';
+  }
+
+  if (generatedUsers) {
+    generatedUsers.textContent = users || 'Los usuarios todavía no se han definido.';
+  }
+
+  if (generatedMaterials) {
+    generatedMaterials.textContent = materials || 'Los materiales todavía no se han definido.';
+  }
+
+  if (generatedFunction) {
+    generatedFunction.textContent = functioning || 'El funcionamiento todavía no se ha definido.';
+  }
+
+  showPage('propuesta-generada');
+}
+
+// ─── TARJETA PREVIA DEL CAMPO ───
+
+function showCampPreview(camp) {
+  const card = document.getElementById('camp-preview-card');
+  const image = document.getElementById('camp-preview-image');
+  const name = document.getElementById('preview-camp-name');
+  const location = document.getElementById('preview-camp-location');
+  const pop = document.getElementById('preview-camp-pop');
+  const status = document.getElementById('preview-camp-status');
+  const desc = document.getElementById('preview-camp-desc');
+
+  if (!card) return;
+
+  selectedCamp = camp;
+
+  if (name) {
+    name.textContent = camp.name + ' Refugee Camp';
+  }
+
+  if (location) {
+    location.textContent = camp.country;
+  }
+
+  if (pop) {
+    pop.textContent = camp.pop;
+  }
+
+  if (status) {
+    status.textContent = camp.pilot ? 'Disponible' : 'En desarrollo';
+  }
+
+  if (desc) {
+    if (camp.pilot) {
+      desc.textContent =
+        'Campo documentado para consultar información general, soluciones abiertas y nuevas propuestas adaptadas al contexto.';
+    } else {
+      desc.textContent =
+        'Campo documentado dentro del mapa. La información específica y las soluciones se encuentran todavía en desarrollo.';
+    }
+  }
+
+  if (image) {
+    image.classList.remove('has-image');
+
+    if (camp.name === 'Kakuma') {
+      image.classList.add('has-image');
+    }
+  }
+
+  card.classList.add('open');
+}
+
+function closeCampPreview() {
+  const card = document.getElementById('camp-preview-card');
+
+  if (card) {
+    card.classList.remove('open');
+  }
+}
+
+function goToCampSolutions() {
+  if (!selectedCamp) return;
+
+  if (selectedCamp.pilot) {
+    showCampSolutions(selectedCamp);
+  } else {
+    alert('Las soluciones para este campo todavía están en desarrollo.');
+  }
+}
+
+function goToCampDesign() {
+  if (!selectedCamp) return;
+
+  if (selectedCamp.pilot) {
+    showDesignContext(selectedCamp);
+  } else {
+    alert('La información de diseño para este campo todavía está en desarrollo.');
+  }
+}
+
+// ─── IR A INFORMACIÓN GENERAL DEL CAMPO ───
+
+function goToCampInfo() {
+  if (!selectedCamp) return;
+
+  showDesignContext(selectedCamp);
+}
+
+function selectManualType(button) {
+  document.querySelectorAll('.manual-type-card').forEach(card => {
+    card.classList.remove('selected');
+  });
+
+  button.classList.add('selected');
+}
+function submitProposalRequest() {
+  const gmailInput = document.getElementById('proposal-gmail');
+  const confirmation = document.getElementById('gmail-confirmation');
+
+  if (!gmailInput) return;
+
+  const gmail = gmailInput.value.trim();
+
+  if (!gmail || !gmail.includes('@') || !gmail.includes('.')) {
+    alert('Introduce un Gmail válido para enviar la solicitud de revisión.');
+    return;
+  }
+
+  if (confirmation) {
+    confirmation.classList.add('open');
+  }
+
+  gmailInput.value = '';
+}
+</script>
+</body>
+</html>
